@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>AI 鉴伪学习研究 · LQY</title>
+<style>
+  :root {
+    --bg: #080a0d;
+    --text: #e9eef3;
+    --text-secondary: #a7b0bc;
+    --text-muted: #7c8794;
+    --accent: #3468f0;
+    --accent-dark: #7ea3ff;
+    --border: rgba(255, 255, 255, .09);
+    --tag-bg: #151b22;
+    color-scheme: dark;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+    background:
+      radial-gradient(1200px 640px at 10% -10%, rgba(52, 104, 240, .18), transparent 64%),
+      radial-gradient(1600px 1100px at 102% -20%, rgba(126, 78, 240, .34), rgba(96, 52, 184, .14) 46%, transparent 74%),
+      radial-gradient(1000px 760px at 86% 16%, rgba(150, 92, 255, .10), transparent 72%),
+      var(--bg);
+    background-repeat: no-repeat;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(520px 420px at 14% 24%, rgba(52, 104, 240, .22), transparent 70%),
+      radial-gradient(680px 540px at 88% 8%, rgba(126, 78, 240, .26), transparent 72%),
+      radial-gradient(560px 460px at 72% 80%, rgba(52, 104, 240, .13), transparent 74%);
+    filter: blur(46px);
+  }
+
+  ::selection { background: rgba(52, 104, 240, .32); color: #fff; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 0 32px; }
+
+  /* Nav */
+  .nav {
+    padding: 48px 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .nav-title {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #93a0b2;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .nav-title:hover { color: #cfe0ff; }
+  .nav-links { display: flex; align-items: center; gap: 10px; }
+  .nav-link,
+  .nav-link.is-active {
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .13);
+    background: rgba(255, 255, 255, .05);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    color: #c3cfe0;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color .2s, border-color .2s, background .2s;
+    white-space: nowrap;
+  }
+  .nav-link:hover {
+    color: #ffffff;
+    border-color: rgba(157, 186, 255, .5);
+    background: rgba(52, 104, 240, .18);
+  }
+  .nav-link.is-active {
+    color: #e8efff;
+    border-color: rgba(140, 175, 255, .48);
+    background: linear-gradient(140deg, rgba(52, 104, 240, .46), rgba(122, 92, 226, .3));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .16),
+      0 8px 24px -12px rgba(52, 104, 240, .95),
+      0 0 20px -6px rgba(122, 92, 226, .55);
+  }
+  .nav-year {
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, .12);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 1px;
+    font-size: 13px;
+    color: #8f9aab;
+  }
+
+  /* Hero */
+  .hero { padding: 40px 0 56px; }
+  .hero-label {
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #8fb2ff;
+    margin-bottom: 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .hero h1 {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -1px;
+    margin-bottom: 20px;
+    background: linear-gradient(96deg, #ffffff 0%, #e2ecff 36%, #a9c4ff 68%, #7a9dff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .hero h1 span { color: transparent; }
+  .hero-desc {
+    font-size: 16px;
+    color: var(--text-secondary);
+    max-width: 640px;
+    margin-bottom: 32px;
+  }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; }
+  .tag {
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #151b22;
+    border: 1px solid rgba(255, 255, 255, .07);
+    color: #a9b5c4;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .3px;
+  }
+
+  /* Section */
+  section { padding: 8px 0 64px; }
+  .section-head { margin-bottom: 28px; }
+  .section-num {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #8fb2ff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-bottom: 10px;
+  }
+  .section-title { font-size: 26px; font-weight: 700; letter-spacing: -.4px; margin-bottom: 10px; }
+  .section-sub { font-size: 14px; color: var(--text-muted); max-width: 640px; }
+
+  .glass {
+    background: linear-gradient(158deg, rgba(40, 50, 66, .55) 0%, rgba(14, 19, 26, .42) 100%);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(22px) saturate(155%);
+    border: 1px solid rgba(255, 255, 255, .09);
+    box-shadow:
+      0 26px 60px -34px rgba(0, 0, 0, .92),
+      inset 0 1px 0 rgba(255, 255, 255, .08),
+      inset 0 -1px 0 rgba(0, 0, 0, .28);
+    border-radius: 14px;
+  }
+
+  /* Overview cards */
+  .overview-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .overview-card { padding: 24px; border-radius: 14px; }
+  .overview-card h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #eef3f8;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .overview-card h3::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(58, 104, 240, .9);
+  }
+  .overview-card p { font-size: 14px; color: var(--text-secondary); }
+  .overview-card .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: #9dbaff;
+  }
+  .overview-card.wide { grid-column: 1 / -1; }
+
+  /* Code window */
+  .code-card { padding: 0; overflow: hidden; }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(255, 255, 255, .03);
+  }
+  .code-file {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: #c8d6ea;
+    letter-spacing: .3px;
+  }
+  .code-file b { color: #8fb2ff; font-weight: 600; }
+  .code-meta {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: .5px;
+    white-space: nowrap;
+  }
+  .code-window { position: relative; background: #090c12; }
+  .code-scroll {
+    max-height: 460px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: #090c12;
+    padding: 0 18px 18px 0;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .code-scroll::-webkit-scrollbar { width: 0; height: 0; }
+
+  /* 自绘滚动条（可拖拽） */
+  .cs-track {
+    position: absolute;
+    background: rgba(255, 255, 255, .05);
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+  }
+  .cs-v { top: 8px; right: 5px; bottom: 18px; width: 11px; }
+  .cs-h { left: 12px; right: 20px; bottom: 5px; height: 11px; }
+  .code-window.no-h .cs-v { bottom: 8px; }
+  .code-window.no-v .cs-h { right: 8px; }
+  .code-window.no-h .cs-h,
+  .code-window.no-v .cs-v { display: none; }
+
+  .cs-thumb {
+    position: absolute;
+    background: rgba(126, 163, 255, .55);
+    border-radius: 999px;
+    cursor: grab;
+    touch-action: none;
+    transition: background .15s;
+  }
+  .cs-thumb:hover { background: rgba(126, 163, 255, .85); }
+  .cs-thumb.is-dragging { background: rgba(157, 186, 255, .95); cursor: grabbing; }
+  .cs-v .cs-thumb { left: 3px; width: 5px; top: 0; }
+  .cs-h .cs-thumb { top: 3px; height: 5px; left: 0; }
+
+  .code-scroll pre {
+    margin: 0;
+    padding: 18px 8px 4px 20px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: #cfd9e6;
+    tab-size: 4;
+    white-space: pre;
+  }
+  .code-scroll pre .c { color: #6f7d8f; }
+  .code-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .code-hint::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #6f96ff;
+  }
+
+  /* Figures */
+  .figure-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .figure-card { padding: 14px; border-radius: 14px; }
+  .figure-label {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8fb2ff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin: 2px 0 10px;
+  }
+  .figure-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, .1);
+  }
+  .legend {
+    margin-top: 18px;
+    padding: 18px 20px;
+    border-radius: 12px;
+  }
+  .legend-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #12207a 0%, #1c56c8 26%, #21b3b8 46%, #d7d64b 70%, #f0743a 86%, #e3222f 100%);
+    box-shadow: 0 0 18px -4px rgba(52, 104, 240, .7);
+    margin-bottom: 12px;
+  }
+  .legend-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-bottom: 12px;
+  }
+  .legend p { font-size: 14px; color: var(--text-secondary); }
+  .legend p b.red { color: #f07a6a; font-weight: 600; }
+  .legend p b.blue { color: #7ea3ff; font-weight: 600; }
+
+  /* Summary */
+  .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .summary-item { padding: 22px 24px; border-radius: 14px; }
+  .summary-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #6f96ff;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .summary-item h4 { font-size: 15px; font-weight: 600; color: #eef3f8; margin-bottom: 8px; }
+  .summary-item p { font-size: 14px; color: var(--text-secondary); }
+
+  .quote {
+    margin-top: 22px;
+    padding: 24px 26px;
+    border-radius: 14px;
+  }
+  .quote p { font-size: 16px; color: #eef3f8; line-height: 1.75; }
+  .quote p span { color: #8fb2ff; }
+
+  footer {
+    padding: 32px 0 56px;
+    border-top: 1px solid #171d24;
+    margin-top: 8px;
+  }
+  footer p { font-size: 13px; color: #7a8693; }
+
+  @media (max-width: 720px) {
+    .container { padding: 0 20px; }
+    .nav { flex-wrap: wrap; gap: 12px; padding: 32px 0 20px; }
+    .nav-links { flex-wrap: wrap; gap: 8px; }
+    .nav-year { display: none; }
+    .hero { padding: 28px 0 40px; }
+    .hero h1 { font-size: 30px; }
+    .hero-desc { font-size: 15px; }
+    .section-title { font-size: 22px; }
+    .overview-grid, .figure-grid, .summary-grid { grid-template-columns: 1fr; }
+    .code-scroll { max-height: 380px; }
+  }
+
+  @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .glass, .tag { background: rgba(18, 24, 31, .97); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Nav -->
+  <div class="nav">
+    <a class="nav-title" href="luoqiyin_agent_report.html">AI Agent Report</a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a class="nav-link" href="luoqiyin_agent_report.html">Agent 报告</a>
+      <a class="nav-link" href="index.html">MLP 学习可视化</a>
+      <a class="nav-link is-active" href="ai-forensics.html" aria-current="page">AI 鉴伪学习研究</a>
+      <span class="nav-year">2026</span>
+    </nav>
+  </div>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-label">Research Note · AI Forensics</div>
+    <h1>AI 鉴伪<span>学习研究</span></h1>
+    <p class="hero-desc">
+      让模型判断一张人脸图是相机拍的还是 AI 生成的，并且把它的判断依据画出来——用 ResNet-50 做二分类，用 Grad-CAM 打开这只“黑箱”，看看它到底盯着哪里。
+    </p>
+    <div class="hero-tags">
+      <span class="tag">ResNet-50</span>
+      <span class="tag">Grad-CAM</span>
+      <span class="tag">AI 生成图像检测</span>
+      <span class="tag">可解释性</span>
+    </div>
+  </header>
+
+  <!-- Overview -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">01 / Overview</div>
+      <h2 class="section-title">这项研究在做什么</h2>
+      <p class="section-sub">一句话：不只回答“真还是假”，还要回答“它是看了哪里才这么判断的”。</p>
+    </div>
+
+    <div class="overview-grid">
+      <div class="overview-card glass">
+        <h3>要解决的问题</h3>
+        <p>生成式模型已经能做出肉眼难辨的人脸。只靠“看着像不像”已经不够，需要让机器给出一个可量化的真假判断。</p>
+      </div>
+
+      <div class="overview-card glass">
+        <h3>基本思路</h3>
+        <p>把“鉴伪”当成二分类任务：模型输出一个分数，越接近 1 越像真实照片，越接近 0 越像 AI 生成；再用热力图定位它关注的区域。</p>
+      </div>
+
+      <div class="overview-card glass">
+        <h3>我用的模型</h3>
+        <p>以 ResNet-50 为骨干，把最后的全连接层改成单输出，载入在模糊 / JPEG 压缩数据上微调过的权重，直接对输入图打一个真假分数。</p>
+        <p class="mono" style="margin-top:8px;">blur_jpg_prob0.5.pth · 224×224 输入</p>
+      </div>
+
+      <div class="overview-card glass">
+        <h3>可解释的一步</h3>
+        <p>用 Grad-CAM 对最后一层卷积做梯度回传，得到一张与原图同尺寸的热力图，叠回原图上，就能看到模型把“证据”放在了哪里。</p>
+      </div>
+
+      <div class="overview-card glass wide">
+        <h3>和课程内容的联系</h3>
+        <p>
+          课里提到，照片、面具、视频回放、带对抗图案的眼镜都可能骗过“只比较画面相似度”的系统，所以真实部署还要配合活体检测、授权范围、日志审计和人工复核。
+          这次实验正好补上了另一半：既然攻击会越来越像真的，那检测就不能只给一个分数，还得给出“它为什么这么判”的依据。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Code -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">02 / Code</div>
+      <h2 class="section-title">推理与热力图代码</h2>
+      <p class="section-sub">完整的 test.py：预处理、前向推理、Grad-CAM 计算、热力图回贴原图，四步走完。</p>
+    </div>
+
+    <div class="code-card glass">
+      <div class="code-head">
+        <div class="code-file"><b>test.py</b> · AI 鉴伪推理脚本</div>
+        <div class="code-meta">82 LINES · 可滚动查看</div>
+      </div>
+      <div class="code-window" data-code-window>
+      <div class="code-scroll">
+<pre><span class="c">import</span> torch
+<span class="c">import</span> torchvision.transforms <span class="c">as</span> transforms
+<span class="c">import</span> torchvision.models <span class="c">as</span> models
+<span class="c">from</span> PIL <span class="c">import</span> Image
+<span class="c">import</span> numpy <span class="c">as</span> np
+<span class="c">import</span> cv2
+<span class="c">from</span> pytorch_grad_cam <span class="c">import</span> GradCAM
+<span class="c">from</span> pytorch_grad_cam.utils.image <span class="c">import</span> show_cam_on_image
+
+<span class="c">#1. 准备模型与权重</span>
+device = torch.device("cpu")
+weight_path = "blur_jpg_prob0.5.pth"
+
+model = models.resnet50(weights=None)
+model.fc = torch.nn.Linear(2048, 1)
+
+checkpoint = torch.load(weight_path, map_location=device)
+state_dict = checkpoint['model'] <span class="c">if</span> isinstance(checkpoint, dict) <span class="c">and</span> 'model' <span class="c">in</span> checkpoint <span class="c">else</span> checkpoint
+model.load_state_dict(state_dict)
+model.to(device)
+model.eval()
+
+<span class="c">#2. 图像自适应比例预处理</span>
+image_path = "test1.jpg"
+img_pil = Image.open(image_path).convert('RGB')
+img_ori_cv = cv2.imread(image_path)  <span class="c"># 用cv2读取原图，保留高清尺寸</span>
+H_ori, W_ori = img_ori_cv.shape[:2]
+
+<span class="c"># 自定义预处理：保持比例缩放 + 黑边填充到 224x224</span>
+target_size = 224
+img_np = np.array(img_pil)
+h, w = img_np.shape[:2]
+scale = target_size / max(h, w)
+new_w, new_h = int(w * scale), int(h * scale)
+
+<span class="c"># 缩放图片</span>
+img_resized = cv2.resize(img_np, (new_w, new_h))
+<span class="c"># 计算需要填充的黑边</span>
+pad_w = target_size - new_w
+pad_h = target_size - new_h
+top, bottom = pad_h // 2, pad_h - pad_h // 2
+left, right = pad_w // 2, pad_w - pad_w // 2
+
+<span class="c"># 填充黑边</span>
+img_padded = cv2.copyMakeBorder(img_resized, top, bottom, left, right, cv2.BORDER_CONSTANT, value=[0, 0, 0])
+
+<span class="c"># 转成 Tensor 并且归一化</span>
+transform = transforms.Compose([
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+])
+img_tensor = transform(img_padded).unsqueeze(0).to(device)
+
+<span class="c">#3. 前向推理计算概率</span>
+<span class="c">with</span> torch.no_grad():
+    output = model(img_tensor)
+    real_prob = torch.sigmoid(output).item()
+    fake_prob = 1.0 - real_prob
+print(f"\n检测结果 -> AI伪造概率: {fake_prob * 100:.2f}% | 真实概率: {real_prob * 100:.2f}%")
+
+<span class="c"># 4. 生成热力图</span>
+<span class="c">class</span> FakeTarget:
+    <span class="c">def</span> __call__(self, model_output):
+        <span class="c">return</span> -model_output[0]
+
+target_layers = [model.layer4[-1]]
+cam = GradCAM(model=model, target_layers=target_layers)
+grayscale_cam = cam(input_tensor=img_tensor, targets=[FakeTarget()])[0, :]
+
+<span class="c">#5. 将热力图还原到高清原图</span>
+<span class="c"># 1. 先把 224x224 的热力图按之前的比例切掉黑边</span>
+grayscale_cam_cropped = grayscale_cam[top:target_size-bottom, left:target_size-right]
+<span class="c"># 2. 把热力图拉伸回原图的高清尺寸</span>
+grayscale_cam_highres = cv2.resize(grayscale_cam_cropped, (W_ori, H_ori))
+
+<span class="c"># 3. 叠加：原图转浮点型，生成 RGB 格式的叠加图</span>
+img_ori_float = np.float32(img_ori_cv) / 255.0
+visualization = show_cam_on_image(img_ori_float, grayscale_cam_highres, use_rgb=False)
+
+<span class="c"># 4. 保存高清证据图</span>
+cv2.imwrite("evidence.jpg", visualization)
+print("高清自适应比例证据图已生成！请查看 evidence.jpg\n")</pre>
+      </div>
+        <div class="cs-track cs-v"><div class="cs-thumb" data-axis="y"></div></div>
+        <div class="cs-track cs-h"><div class="cs-thumb" data-axis="x"></div></div>
+      </div>
+    </div>
+    <div class="code-hint">代码窗口内可上下、左右拖动滚动条查看完整内容</div>
+  </section>
+
+  <!-- Evidence -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">03 / Evidence</div>
+      <h2 class="section-title">输入图与证据图</h2>
+      <p class="section-sub">左边是给模型的测试图（AI 生成），右边是模型给出的“关注点”热力图。</p>
+    </div>
+
+    <div class="figure-grid">
+      <div class="figure-card glass">
+        <div class="figure-label">Input · test1.jpg</div>
+        <img src="forensics/test1.jpg" alt="测试用 AI 生成图像">
+      </div>
+      <div class="figure-card glass">
+        <div class="figure-label">Evidence · evidence.jpg</div>
+        <img src="forensics/evidence.jpg" alt="Grad-CAM 鉴伪证据热力图">
+      </div>
+    </div>
+
+    <div class="legend glass">
+      <div class="legend-bar"></div>
+      <div class="legend-scale">
+        <span>更像真实</span>
+        <span>中性</span>
+        <span>更像 AI 伪造</span>
+      </div>
+      <p>
+        <b class="red">越红</b>的地方，就是模型认为“最像 AI 伪造”的证据；
+        而<b class="blue">深蓝色</b>区域，则是模型认为“最真实”的地方。
+      </p>
+    </div>
+  </section>
+
+  <!-- Summary -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">04 / Takeaway</div>
+      <h2 class="section-title">截至目前的学习总结</h2>
+      <p class="section-sub">不追求术语，只记几条以后真的会用到的东西。</p>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-item glass">
+        <div class="summary-num">01</div>
+        <h4>模型看的是“痕迹”，不是“感觉”</h4>
+        <p>它并没有理解“这是张假脸”，而是学到了训练数据里的统计差异：压缩方式、模糊程度、纹理和光照的细微不自然。所以换一种生成器、换一次转发压缩，判断就可能变。</p>
+      </div>
+
+      <div class="summary-item glass">
+        <div class="summary-num">02</div>
+        <h4>热力图是“注意力”，不是“证据链”</h4>
+        <p>红区说明模型在这里反应最强，但不等于这里真的被伪造过。它也可能盯着背景噪点、发丝边缘这些与内容无关的地方，所以热力图只能当参考，不能当结论。</p>
+      </div>
+
+      <div class="summary-item glass">
+        <div class="summary-num">03</div>
+        <h4>预处理会制造假线索</h4>
+        <p>这次特意写了保持比例的缩放加黑边填充，而不是直接拉伸。因为强行拉成正方形会改变人脸比例，等于给模型喂了一条本来不存在的“异常证据”。</p>
+      </div>
+
+      <div class="summary-item glass">
+        <div class="summary-num">04</div>
+        <h4>一个分数撑不起真实场景</h4>
+        <p>课里的例子已经说明：照片、面具、回放、对抗眼镜都能骗过只看相似度的系统。真实部署还得加上活体检测、权限与来源记录，最后留一道人工复核。</p>
+      </div>
+
+      <div class="summary-item glass">
+        <div class="summary-num">05</div>
+        <h4>对齐尺寸这件小事最容易翻车</h4>
+        <p>热力图是在 224×224 的补边图上算的，回贴前必须先把黑边按同样的数值裁掉，再拉伸回原图尺寸，否则整张热力图会错位，看起来“有结果”其实全错了。</p>
+      </div>
+
+      <div class="summary-item glass">
+        <div class="summary-num">06</div>
+        <h4>下一步想做的事</h4>
+        <p>多找几张真实照片和不同生成器的图做对比，看同一张脸在“原图 / 二次压缩 / 截图”三种状态下分数怎么变化，再判断这个模型到底学到了什么。</p>
+      </div>
+    </div>
+
+    <div class="quote glass">
+      <p>
+        鉴伪的目标不是给出一个“真假”的判决，而是<span>把不确定性摊开给人看</span>——分数、热力图、来源记录，三者放在一起，人才敢下结论。
+      </p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>LQY · 2026 · Built with TRAE</p>
+  </footer>
+
+</div>
+<script>
+(function () {
+  var win = document.querySelector('[data-code-window]');
+  if (!win) return;
+  var scroll = win.querySelector('.code-scroll');
+  var vTrack = win.querySelector('.cs-v');
+  var vThumb = vTrack.querySelector('.cs-thumb');
+  var hTrack = win.querySelector('.cs-h');
+  var hThumb = hTrack.querySelector('.cs-thumb');
+
+  function layout() {
+    var needV = scroll.scrollHeight > scroll.clientHeight + 1;
+    var needH = scroll.scrollWidth > scroll.clientWidth + 1;
+    win.classList.toggle('no-v', !needV);
+    win.classList.toggle('no-h', !needH);
+    if (needV) {
+      var vLen = vTrack.clientHeight;
+      var vSize = Math.max(44, Math.round(vLen * scroll.clientHeight / scroll.scrollHeight));
+      var vMax = scroll.scrollHeight - scroll.clientHeight;
+      vThumb.style.height = vSize + 'px';
+      vThumb.style.transform = 'translateY(' + ((scroll.scrollTop / vMax) * (vLen - vSize)) + 'px)';
+    }
+    if (needH) {
+      var hLen = hTrack.clientWidth;
+      var hSize = Math.max(44, Math.round(hLen * scroll.clientWidth / scroll.scrollWidth));
+      var hMax = scroll.scrollWidth - scroll.clientWidth;
+      hThumb.style.width = hSize + 'px';
+      hThumb.style.transform = 'translateX(' + ((scroll.scrollLeft / hMax) * (hLen - hSize)) + 'px)';
+    }
+  }
+
+  function bindDrag(track, thumb, axis) {
+    thumb.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      thumb.setPointerCapture(e.pointerId);
+      thumb.classList.add('is-dragging');
+      var start = axis === 'y' ? e.clientY : e.clientX;
+      var startScroll = axis === 'y' ? scroll.scrollTop : scroll.scrollLeft;
+
+      function onMove(ev) {
+        var delta = (axis === 'y' ? ev.clientY : ev.clientX) - start;
+        var trackLen = axis === 'y' ? track.clientHeight : track.clientWidth;
+        var thumbLen = axis === 'y' ? thumb.offsetHeight : thumb.offsetWidth;
+        var maxScroll = axis === 'y'
+          ? scroll.scrollHeight - scroll.clientHeight
+          : scroll.scrollWidth - scroll.clientWidth;
+        var ratio = maxScroll / Math.max(1, trackLen - thumbLen);
+        if (axis === 'y') scroll.scrollTop = startScroll + delta * ratio;
+        else scroll.scrollLeft = startScroll + delta * ratio;
+      }
+
+      function onUp() {
+        thumb.classList.remove('is-dragging');
+        thumb.removeEventListener('pointermove', onMove);
+        thumb.removeEventListener('pointerup', onUp);
+        thumb.removeEventListener('pointercancel', onUp);
+      }
+
+      thumb.addEventListener('pointermove', onMove);
+      thumb.addEventListener('pointerup', onUp);
+      thumb.addEventListener('pointercancel', onUp);
+    });
+
+    track.addEventListener('pointerdown', function (e) {
+      if (e.target === thumb) return;
+      var rect = track.getBoundingClientRect();
+      var pos = axis === 'y' ? (e.clientY - rect.top) : (e.clientX - rect.left);
+      var len = axis === 'y' ? track.clientHeight : track.clientWidth;
+      var thumbLen = axis === 'y' ? thumb.offsetHeight : thumb.offsetWidth;
+      var target = (pos - thumbLen / 2) / Math.max(1, len - thumbLen);
+      target = Math.min(1, Math.max(0, target));
+      if (axis === 'y') scroll.scrollTop = target * (scroll.scrollHeight - scroll.clientHeight);
+      else scroll.scrollLeft = target * (scroll.scrollWidth - scroll.clientWidth);
+    });
+  }
+
+  bindDrag(vTrack, vThumb, 'y');
+  bindDrag(hTrack, hThumb, 'x');
+  scroll.addEventListener('scroll', layout);
+  window.addEventListener('resize', layout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+  layout();
+})();
+</script>
+</body>
+</html>
