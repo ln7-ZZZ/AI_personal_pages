@@ -346,6 +346,44 @@
   .summary-item h4 { font-size: 15px; font-weight: 600; color: #eef3f8; margin-bottom: 8px; }
   .summary-item p { font-size: 14px; color: var(--text-secondary); }
 
+  /* 问题 / 展望 双模块 */
+  .split-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .mini-card { padding: 22px 24px; border-radius: 14px; }
+  .mini-card h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #eef3f8;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .mini-card h3::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(58, 104, 240, .9);
+  }
+  .mini-card ul { list-style: none; display: grid; gap: 10px; }
+  .mini-card li {
+    position: relative;
+    padding-left: 14px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .mini-card li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(126, 163, 255, .85);
+  }
+
   .quote {
     margin-top: 22px;
     padding: 24px 26px;
@@ -370,7 +408,7 @@
     .hero h1 { font-size: 30px; }
     .hero-desc { font-size: 15px; }
     .section-title { font-size: 22px; }
-    .overview-grid, .figure-grid, .summary-grid { grid-template-columns: 1fr; }
+    .overview-grid, .figure-grid, .summary-grid, .split-grid { grid-template-columns: 1fr; }
     .code-scroll { max-height: 380px; }
   }
 
@@ -412,38 +450,30 @@
   <section>
     <div class="section-head">
       <div class="section-num">01 / Overview</div>
-      <h2 class="section-title">这项研究在做什么</h2>
-      <p class="section-sub">一句话：不只回答“真还是假”，还要回答“它是看了哪里才这么判断的”。</p>
+      <h2 class="section-title">研究目的</h2>
+      <p class="section-sub">不只判断“真还是假”，还要看模型“凭什么这么判”。</p>
     </div>
 
     <div class="overview-grid">
       <div class="overview-card glass">
         <h3>要解决的问题</h3>
-        <p>生成式模型已经能做出肉眼难辨的人脸。只靠“看着像不像”已经不够，需要让机器给出一个可量化的真假判断。</p>
+        <p>生成式人脸已经很难用肉眼分辨，需要机器给出可量化的真假判断。</p>
       </div>
 
       <div class="overview-card glass">
         <h3>基本思路</h3>
-        <p>把“鉴伪”当成二分类任务：模型输出一个分数，越接近 1 越像真实照片，越接近 0 越像 AI 生成；再用热力图定位它关注的区域。</p>
+        <p>把鉴伪当成二分类：模型输出一个分数，越接近 1 越像真实照片。</p>
       </div>
 
       <div class="overview-card glass">
         <h3>我用的模型</h3>
-        <p>以 ResNet-50 为骨干，把最后的全连接层改成单输出，载入在模糊 / JPEG 压缩数据上微调过的权重，直接对输入图打一个真假分数。</p>
-        <p class="mono" style="margin-top:8px;">blur_jpg_prob0.5.pth · 224×224 输入</p>
+        <p>ResNet-50 改单输出，载入在模糊 / JPEG 压缩数据上微调过的权重。</p>
+        <p class="mono" style="margin-top:8px;">blur_jpg_prob0.5.pth</p>
       </div>
 
       <div class="overview-card glass">
         <h3>可解释的一步</h3>
-        <p>用 Grad-CAM 对最后一层卷积做梯度回传，得到一张与原图同尺寸的热力图，叠回原图上，就能看到模型把“证据”放在了哪里。</p>
-      </div>
-
-      <div class="overview-card glass wide">
-        <h3>和课程内容的联系</h3>
-        <p>
-          课里提到，照片、面具、视频回放、带对抗图案的眼镜都可能骗过“只比较画面相似度”的系统，所以真实部署还要配合活体检测、授权范围、日志审计和人工复核。
-          这次实验正好补上了另一半：既然攻击会越来越像真的，那检测就不能只给一个分数，还得给出“它为什么这么判”的依据。
-        </p>
+        <p>用 Grad-CAM 回传最后一层卷积，把模型的关注区域画成热力图。</p>
       </div>
     </div>
   </section>
@@ -591,51 +621,68 @@ print("高清自适应比例证据图已生成！请查看 evidence.jpg\n")</pre
     <div class="section-head">
       <div class="section-num">04 / Takeaway</div>
       <h2 class="section-title">截至目前的学习总结</h2>
-      <p class="section-sub">不追求术语，只记几条以后真的会用到的东西。</p>
+      <p class="section-sub">只记几条以后真的会用到的。</p>
     </div>
 
     <div class="summary-grid">
       <div class="summary-item glass">
         <div class="summary-num">01</div>
         <h4>模型看的是“痕迹”，不是“感觉”</h4>
-        <p>它并没有理解“这是张假脸”，而是学到了训练数据里的统计差异：压缩方式、模糊程度、纹理和光照的细微不自然。所以换一种生成器、换一次转发压缩，判断就可能变。</p>
+        <p>它学的是压缩、纹理、光照这些统计差异，不是真的理解“这是假脸”。</p>
       </div>
 
       <div class="summary-item glass">
         <div class="summary-num">02</div>
-        <h4>热力图是“注意力”，不是“证据链”</h4>
-        <p>红区说明模型在这里反应最强，但不等于这里真的被伪造过。它也可能盯着背景噪点、发丝边缘这些与内容无关的地方，所以热力图只能当参考，不能当结论。</p>
+        <h4>热力图是“注意力”，不是“证据”</h4>
+        <p>红区只说明模型在这里反应强，也可能落在头发、背景上，只能当参考。</p>
       </div>
 
       <div class="summary-item glass">
         <div class="summary-num">03</div>
         <h4>预处理会制造假线索</h4>
-        <p>这次特意写了保持比例的缩放加黑边填充，而不是直接拉伸。因为强行拉成正方形会改变人脸比例，等于给模型喂了一条本来不存在的“异常证据”。</p>
+        <p>所以坚持等比缩放加黑边，硬拉成正方形等于多喂给模型一条“异常证据”。</p>
       </div>
 
       <div class="summary-item glass">
         <div class="summary-num">04</div>
         <h4>一个分数撑不起真实场景</h4>
-        <p>课里的例子已经说明：照片、面具、回放、对抗眼镜都能骗过只看相似度的系统。真实部署还得加上活体检测、权限与来源记录，最后留一道人工复核。</p>
-      </div>
-
-      <div class="summary-item glass">
-        <div class="summary-num">05</div>
-        <h4>对齐尺寸这件小事最容易翻车</h4>
-        <p>热力图是在 224×224 的补边图上算的，回贴前必须先把黑边按同样的数值裁掉，再拉伸回原图尺寸，否则整张热力图会错位，看起来“有结果”其实全错了。</p>
-      </div>
-
-      <div class="summary-item glass">
-        <div class="summary-num">06</div>
-        <h4>下一步想做的事</h4>
-        <p>多找几张真实照片和不同生成器的图做对比，看同一张脸在“原图 / 二次压缩 / 截图”三种状态下分数怎么变化，再判断这个模型到底学到了什么。</p>
+        <p>还要配合活体检测、来源记录和人工复核，才敢真正下结论。</p>
       </div>
     </div>
 
     <div class="quote glass">
       <p>
-        鉴伪的目标不是给出一个“真假”的判决，而是<span>把不确定性摊开给人看</span>——分数、热力图、来源记录，三者放在一起，人才敢下结论。
+        鉴伪的目标不是给出一个“真假”的判决，而是<span>把不确定性摊开给人看</span>。
       </p>
+    </div>
+  </section>
+
+  <!-- Problems & Next -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">05 / Open Questions</div>
+      <h2 class="section-title">问题与下一步</h2>
+      <p class="section-sub">现在最没底的地方，以及接下来想验证的方向。</p>
+    </div>
+
+    <div class="split-grid">
+      <div class="mini-card glass">
+        <h3>目前的问题</h3>
+        <ul>
+          <li>换一种生成器或再压缩一次，分数就不稳，怀疑学到的只是压缩痕迹。</li>
+          <li>热力图有时落在头发、背景上，说服力有限。</li>
+          <li>一张截图无法说明整段视频的真假。</li>
+        </ul>
+      </div>
+
+      <div class="mini-card glass">
+        <h3>下一步想做的事</h3>
+        <ul>
+          <li>收集真实照片与多个生成器的图，做对照测试。</li>
+          <li>比较原图 / 二次压缩 / 截图三种状态下的分数变化。</li>
+          <li>试着加入频域、噪声特征，不只依赖 RGB 纹理。</li>
+        </ul>
+      </div>
     </div>
   </section>
 
