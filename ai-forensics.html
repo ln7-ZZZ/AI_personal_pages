@@ -134,6 +134,98 @@
     max-width: 640px;
     margin-bottom: 32px;
   }
+  .tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(255, 255, 255, .04);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+  .tab {
+    font-size: 13px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    color: #aab6c6;
+    text-decoration: none;
+    transition: color .2s, background .2s, border-color .2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: #ffffff; background: rgba(52, 104, 240, .16); }
+  .tab.is-active {
+    color: #eaf1ff;
+    background: linear-gradient(140deg, rgba(52, 104, 240, .55), rgba(122, 92, 226, .38));
+    border-color: rgba(140, 175, 255, .4);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .18),
+      0 8px 20px -12px rgba(52, 104, 240, .9);
+  }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  .stat { padding: 20px 22px; border-radius: 14px; }
+  .stat .num {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(96deg, #ffffff, #a9c4ff 55%, #7a9dff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .stat .lbl { font-size: 12px; color: var(--text-muted); margin-top: 6px; letter-spacing: .5px; }
+  .stat .sub { font-size: 12px; color: #8fb2ff; margin-top: 4px; }
+
+  .result-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+  .screen {
+    padding: 14px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid rgba(126, 163, 255, .45);
+    box-shadow:
+      0 18px 40px -30px rgba(0, 0, 0, .9),
+      0 0 26px -14px rgba(52, 104, 240, .9);
+  }
+  .screen .figure-label { color: #3f5b96; }
+  .screen img { display: block; width: 100%; height: auto; border-radius: 8px; }
+
+  .log-card { padding: 16px 18px; border-radius: 14px; }
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+  .log-table th {
+    text-align: left;
+    font-weight: 500;
+    color: #7f8a97;
+    padding: 6px 8px;
+    border-bottom: 1px solid #232c35;
+  }
+  .log-table td {
+    color: #c3ced9;
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+  }
+  .log-table tr:last-child td { border-bottom: none; }
+  .log-final {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .log-final b { color: #8fb2ff; }
+  .result-note { margin: 14px 2px 0; font-size: 13px; color: var(--text-muted); }
+
   .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; }
   .tag {
     font-size: 12px;
@@ -409,6 +501,8 @@
     .hero-desc { font-size: 15px; }
     .section-title { font-size: 22px; }
     .overview-grid, .figure-grid, .summary-grid, .split-grid { grid-template-columns: 1fr; }
+    .stats, .result-grid { grid-template-columns: 1fr; }
+    .stat .num { font-size: 26px; }
     .code-scroll { max-height: 380px; }
   }
 
@@ -438,6 +532,10 @@
     <p class="hero-desc">
       让模型判断一张人脸图是相机拍的还是 AI 生成的，并且把它的判断依据画出来——用 ResNet-50 做二分类，用 Grad-CAM 打开这只“黑箱”，看看它到底盯着哪里。
     </p>
+    <div class="tabs" role="tablist" aria-label="实验阶段">
+      <a class="tab is-active" href="ai-forensics.html" aria-current="page">初步实验</a>
+      <a class="tab" href="ai-forensics-finetune.html">小样本微调</a>
+    </div>
     <div class="hero-tags">
       <span class="tag">ResNet-50</span>
       <span class="tag">Grad-CAM</span>
@@ -692,86 +790,86 @@ print("高清自适应比例证据图已生成！请查看 evidence.jpg\n")</pre
 </div>
 <script>
 (function () {
-  var win = document.querySelector('[data-code-window]');
-  if (!win) return;
-  var scroll = win.querySelector('.code-scroll');
-  var vTrack = win.querySelector('.cs-v');
-  var vThumb = vTrack.querySelector('.cs-thumb');
-  var hTrack = win.querySelector('.cs-h');
-  var hThumb = hTrack.querySelector('.cs-thumb');
+  document.querySelectorAll('[data-code-window]').forEach(function (win) {
+    var scroll = win.querySelector('.code-scroll');
+    var vTrack = win.querySelector('.cs-v');
+    var vThumb = vTrack.querySelector('.cs-thumb');
+    var hTrack = win.querySelector('.cs-h');
+    var hThumb = hTrack.querySelector('.cs-thumb');
 
-  function layout() {
-    var needV = scroll.scrollHeight > scroll.clientHeight + 1;
-    var needH = scroll.scrollWidth > scroll.clientWidth + 1;
-    win.classList.toggle('no-v', !needV);
-    win.classList.toggle('no-h', !needH);
-    if (needV) {
-      var vLen = vTrack.clientHeight;
-      var vSize = Math.max(44, Math.round(vLen * scroll.clientHeight / scroll.scrollHeight));
-      var vMax = scroll.scrollHeight - scroll.clientHeight;
-      vThumb.style.height = vSize + 'px';
-      vThumb.style.transform = 'translateY(' + ((scroll.scrollTop / vMax) * (vLen - vSize)) + 'px)';
+    function layout() {
+      var needV = scroll.scrollHeight > scroll.clientHeight + 1;
+      var needH = scroll.scrollWidth > scroll.clientWidth + 1;
+      win.classList.toggle('no-v', !needV);
+      win.classList.toggle('no-h', !needH);
+      if (needV) {
+        var vLen = vTrack.clientHeight;
+        var vSize = Math.max(44, Math.round(vLen * scroll.clientHeight / scroll.scrollHeight));
+        var vMax = scroll.scrollHeight - scroll.clientHeight;
+        vThumb.style.height = vSize + 'px';
+        vThumb.style.transform = 'translateY(' + ((scroll.scrollTop / vMax) * (vLen - vSize)) + 'px)';
+      }
+      if (needH) {
+        var hLen = hTrack.clientWidth;
+        var hSize = Math.max(44, Math.round(hLen * scroll.clientWidth / scroll.scrollWidth));
+        var hMax = scroll.scrollWidth - scroll.clientWidth;
+        hThumb.style.width = hSize + 'px';
+        hThumb.style.transform = 'translateX(' + ((scroll.scrollLeft / hMax) * (hLen - hSize)) + 'px)';
+      }
     }
-    if (needH) {
-      var hLen = hTrack.clientWidth;
-      var hSize = Math.max(44, Math.round(hLen * scroll.clientWidth / scroll.scrollWidth));
-      var hMax = scroll.scrollWidth - scroll.clientWidth;
-      hThumb.style.width = hSize + 'px';
-      hThumb.style.transform = 'translateX(' + ((scroll.scrollLeft / hMax) * (hLen - hSize)) + 'px)';
-    }
-  }
 
-  function bindDrag(track, thumb, axis) {
-    thumb.addEventListener('pointerdown', function (e) {
-      e.preventDefault();
-      thumb.setPointerCapture(e.pointerId);
-      thumb.classList.add('is-dragging');
-      var start = axis === 'y' ? e.clientY : e.clientX;
-      var startScroll = axis === 'y' ? scroll.scrollTop : scroll.scrollLeft;
+    function bindDrag(track, thumb, axis) {
+      thumb.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        thumb.setPointerCapture(e.pointerId);
+        thumb.classList.add('is-dragging');
+        var start = axis === 'y' ? e.clientY : e.clientX;
+        var startScroll = axis === 'y' ? scroll.scrollTop : scroll.scrollLeft;
 
-      function onMove(ev) {
-        var delta = (axis === 'y' ? ev.clientY : ev.clientX) - start;
-        var trackLen = axis === 'y' ? track.clientHeight : track.clientWidth;
+        function onMove(ev) {
+          var delta = (axis === 'y' ? ev.clientY : ev.clientX) - start;
+          var trackLen = axis === 'y' ? track.clientHeight : track.clientWidth;
+          var thumbLen = axis === 'y' ? thumb.offsetHeight : thumb.offsetWidth;
+          var maxScroll = axis === 'y'
+            ? scroll.scrollHeight - scroll.clientHeight
+            : scroll.scrollWidth - scroll.clientWidth;
+          var ratio = maxScroll / Math.max(1, trackLen - thumbLen);
+          if (axis === 'y') scroll.scrollTop = startScroll + delta * ratio;
+          else scroll.scrollLeft = startScroll + delta * ratio;
+        }
+
+        function onUp() {
+          thumb.classList.remove('is-dragging');
+          thumb.removeEventListener('pointermove', onMove);
+          thumb.removeEventListener('pointerup', onUp);
+          thumb.removeEventListener('pointercancel', onUp);
+        }
+
+        thumb.addEventListener('pointermove', onMove);
+        thumb.addEventListener('pointerup', onUp);
+        thumb.addEventListener('pointercancel', onUp);
+      });
+
+      track.addEventListener('pointerdown', function (e) {
+        if (e.target === thumb) return;
+        var rect = track.getBoundingClientRect();
+        var pos = axis === 'y' ? (e.clientY - rect.top) : (e.clientX - rect.left);
+        var len = axis === 'y' ? track.clientHeight : track.clientWidth;
         var thumbLen = axis === 'y' ? thumb.offsetHeight : thumb.offsetWidth;
-        var maxScroll = axis === 'y'
-          ? scroll.scrollHeight - scroll.clientHeight
-          : scroll.scrollWidth - scroll.clientWidth;
-        var ratio = maxScroll / Math.max(1, trackLen - thumbLen);
-        if (axis === 'y') scroll.scrollTop = startScroll + delta * ratio;
-        else scroll.scrollLeft = startScroll + delta * ratio;
-      }
+        var target = (pos - thumbLen / 2) / Math.max(1, len - thumbLen);
+        target = Math.min(1, Math.max(0, target));
+        if (axis === 'y') scroll.scrollTop = target * (scroll.scrollHeight - scroll.clientHeight);
+        else scroll.scrollLeft = target * (scroll.scrollWidth - scroll.clientWidth);
+      });
+    }
 
-      function onUp() {
-        thumb.classList.remove('is-dragging');
-        thumb.removeEventListener('pointermove', onMove);
-        thumb.removeEventListener('pointerup', onUp);
-        thumb.removeEventListener('pointercancel', onUp);
-      }
-
-      thumb.addEventListener('pointermove', onMove);
-      thumb.addEventListener('pointerup', onUp);
-      thumb.addEventListener('pointercancel', onUp);
-    });
-
-    track.addEventListener('pointerdown', function (e) {
-      if (e.target === thumb) return;
-      var rect = track.getBoundingClientRect();
-      var pos = axis === 'y' ? (e.clientY - rect.top) : (e.clientX - rect.left);
-      var len = axis === 'y' ? track.clientHeight : track.clientWidth;
-      var thumbLen = axis === 'y' ? thumb.offsetHeight : thumb.offsetWidth;
-      var target = (pos - thumbLen / 2) / Math.max(1, len - thumbLen);
-      target = Math.min(1, Math.max(0, target));
-      if (axis === 'y') scroll.scrollTop = target * (scroll.scrollHeight - scroll.clientHeight);
-      else scroll.scrollLeft = target * (scroll.scrollWidth - scroll.clientWidth);
-    });
-  }
-
-  bindDrag(vTrack, vThumb, 'y');
-  bindDrag(hTrack, hThumb, 'x');
-  scroll.addEventListener('scroll', layout);
-  window.addEventListener('resize', layout);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
-  layout();
+    bindDrag(vTrack, vThumb, 'y');
+    bindDrag(hTrack, hThumb, 'x');
+    scroll.addEventListener('scroll', layout);
+    window.addEventListener('resize', layout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+    layout();
+  });
 })();
 </script>
 </body>
