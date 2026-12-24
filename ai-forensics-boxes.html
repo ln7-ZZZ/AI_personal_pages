@@ -229,14 +229,32 @@
   /* 在线工具 + 结果图 并排 */
   .tool-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
   .tool-card { padding: 14px; border-radius: 14px; }
-  .tool-iframe {
-    display: block;
+  .tool-slot {
+    position: relative;
     width: 100%;
     height: 600px;
-    border: 0;
     border-radius: 10px;
     background: #0a0f17;
+    overflow: hidden;
   }
+  .tool-slot iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .tool-placeholder {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #7c8794;
+    font-size: 13px;
+  }
+  .tool-placeholder .tp-mark {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: linear-gradient(140deg, #2f5fe0, #6f6cf2);
+    box-shadow: 0 0 24px rgba(52, 104, 240, .7);
+  }
+  .tool-placeholder a { color: #8fb2ff; text-decoration: none; }
+  .tool-placeholder a:hover { color: #cfe0ff; }
   .tool-open { margin-top: 10px; font-size: 12px; text-align: right; }
   .tool-open a { color: #8fb2ff; text-decoration: none; }
   .tool-open a:hover { color: #cfe0ff; }
@@ -527,7 +545,7 @@
     .overview-grid, .figure-grid, .summary-grid, .split-grid { grid-template-columns: 1fr; }
     .stats, .result-grid { grid-template-columns: 1fr; }
     .tool-grid { grid-template-columns: 1fr; }
-    .tool-iframe { height: 520px; }
+    .tool-slot { height: 520px; }
     .stat .num { font-size: 26px; }
     .code-scroll { max-height: 380px; }
   }
@@ -612,7 +630,13 @@
     <div class="tool-grid">
       <div class="tool-card glass">
         <div class="figure-label">Live · 鉴伪证据台（可上传自己的图片）</div>
-        <iframe src="forensics-tool.html" class="tool-iframe" loading="lazy" title="鉴伪证据台在线工具"></iframe>
+        <div class="tool-slot" id="tool-slot">
+          <div class="tool-placeholder">
+            <div class="tp-mark"></div>
+            <p>在线工具载入中…</p>
+            <span><a href="forensics-tool.html" target="_blank" rel="noopener">在新窗口打开工具 →</a></span>
+          </div>
+        </div>
         <div class="tool-open"><a href="forensics-tool.html" target="_blank" rel="noopener">在新窗口打开工具 →</a></div>
       </div>
 
@@ -874,6 +898,23 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
     layout();
   });
+})();
+</script>
+<script>
+(function () {
+  function loadTool() {
+    var slot = document.getElementById('tool-slot');
+    if (!slot) return;
+    setTimeout(function () {
+      var f = document.createElement('iframe');
+      f.src = 'forensics-tool.html';
+      f.title = '鉴伪证据台在线工具';
+      slot.innerHTML = '';
+      slot.appendChild(f);
+    }, 500);
+  }
+  if (document.readyState === 'complete') loadTool();
+  else window.addEventListener('load', loadTool);
 })();
 </script>
 </body>
