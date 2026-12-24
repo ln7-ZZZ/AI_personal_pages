@@ -48,7 +48,7 @@
 
   ::selection { background: rgba(52, 104, 240, .32); color: #fff; }
 
-  .container { max-width: 860px; margin: 0 auto; padding: 0 32px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
 
   /* Nav */
   .nav {
@@ -227,17 +227,26 @@
   .result-note { margin: 14px 2px 0; font-size: 13px; color: var(--text-muted); }
 
   /* 在线工具 + 结果图 并排 */
-  .tool-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
-  .tool-card { padding: 14px; border-radius: 14px; }
+  .tool-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: stretch; }
+  .tool-card { display: flex; flex-direction: column; padding: 14px; border-radius: 14px; }
+  .tool-grid .figure-card { display: flex; flex-direction: column; }
   .tool-slot {
     position: relative;
+    flex: 1 1 auto;
     width: 100%;
-    height: 600px;
+    min-height: 580px;
     border-radius: 10px;
     background: #0a0f17;
     overflow: hidden;
   }
   .tool-slot iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .tool-grid .figure-card img {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
   .tool-placeholder {
     height: 100%;
     display: flex;
@@ -335,7 +344,9 @@
   .overview-card.wide { grid-column: 1 / -1; }
 
   /* Code window */
-  .code-card { padding: 0; overflow: hidden; }
+  .code-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+  .code-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  .code-window { flex: 1 1 auto; min-height: 0; }
   .code-head {
     display: flex;
     align-items: center;
@@ -443,30 +454,6 @@
     border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, .1);
   }
-  .legend {
-    margin-top: 18px;
-    padding: 18px 20px;
-    border-radius: 12px;
-  }
-  .legend-bar {
-    height: 10px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #12207a 0%, #1c56c8 26%, #21b3b8 46%, #d7d64b 70%, #f0743a 86%, #e3222f 100%);
-    box-shadow: 0 0 18px -4px rgba(52, 104, 240, .7);
-    margin-bottom: 12px;
-  }
-  .legend-scale {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11.5px;
-    color: var(--text-muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    margin-bottom: 12px;
-  }
-  .legend p { font-size: 14px; color: var(--text-secondary); }
-  .legend p b.red { color: #f07a6a; font-weight: 600; }
-  .legend p b.blue { color: #7ea3ff; font-weight: 600; }
-
   /* Summary */
   .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
   .summary-item { padding: 22px 24px; border-radius: 14px; }
@@ -545,7 +532,8 @@
     .overview-grid, .figure-grid, .summary-grid, .split-grid { grid-template-columns: 1fr; }
     .stats, .result-grid { grid-template-columns: 1fr; }
     .tool-grid { grid-template-columns: 1fr; }
-    .tool-slot { height: 520px; }
+    .tool-slot { min-height: 460px; }
+    .code-grid { grid-template-columns: 1fr; }
     .stat .num { font-size: 26px; }
     .code-scroll { max-height: 380px; }
   }
@@ -646,19 +634,6 @@
       </div>
     </div>
 
-    <div class="legend glass">
-      <div class="legend-bar"></div>
-      <div class="legend-scale">
-        <span>更像真实</span>
-        <span>中性</span>
-        <span>更像 AI 伪造</span>
-      </div>
-      <p>
-        <b class="red">越红</b>的地方是模型认为“最像 AI 伪造”的证据；<b class="blue">深蓝色</b>是它认为“最真实”的地方。
-        三个酒红框就是按激活强度自动选出来的前 3 块区域。
-      </p>
-    </div>
-
     <div class="quote glass">
       <p>
         有了框，解释就从“这张图是假的”变成了“模型是在<span>袖口、左眼、左上角栏杆</span>这些地方发现了不自然”——结论终于有了出处。
@@ -674,7 +649,8 @@
       <p class="section-sub">只贴最核心的两段：阈值与框选、模型推理与调用。</p>
     </div>
 
-    <div class="code-card glass" style="margin-bottom:16px;">
+    <div class="code-grid">
+    <div class="code-card glass">
       <div class="code-head">
         <div class="code-file"><b>trace-core.js</b> · P90 阈值 + 连通域 + 取前 3 块</div>
         <div class="code-meta">trace-core.js · L51–L167</div>
@@ -746,7 +722,6 @@
         <div class="cs-track cs-v"><div class="cs-thumb" data-axis="y"></div></div>
         <div class="cs-track cs-h"><div class="cs-thumb" data-axis="x"></div></div>
       </div>
-      <div class="code-hint">高亮行是整段的关键：先算出 P90 阈值，之后高于它的像素才会被保留、连成块。</div>
     </div>
 
     <div class="code-card glass">
@@ -807,7 +782,9 @@
       </div>
     </div>
 
-    <div class="code-hint">两个代码窗口都可上下、左右拖动滚动条查看完整内容</div>
+    </div>
+
+    <div class="code-hint">高亮行是整段的关键：先算出 P90 阈值，之后高于它的像素才会被保留、连成块；两个窗口都可拖动滚动条查看完整内容。</div>
   </section>
 
   <!-- Footer -->
