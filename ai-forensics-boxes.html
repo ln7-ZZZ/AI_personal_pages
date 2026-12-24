@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>鉴伪框选解释 · AI 鉴伪 · LQY</title>
+<style>
+  :root {
+    --bg: #080a0d;
+    --text: #e9eef3;
+    --text-secondary: #a7b0bc;
+    --text-muted: #7c8794;
+    --accent: #3468f0;
+    --accent-dark: #7ea3ff;
+    --border: rgba(255, 255, 255, .09);
+    --tag-bg: #151b22;
+    color-scheme: dark;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+    background:
+      radial-gradient(1200px 640px at 10% -10%, rgba(52, 104, 240, .18), transparent 64%),
+      radial-gradient(1600px 1100px at 102% -20%, rgba(126, 78, 240, .34), rgba(96, 52, 184, .14) 46%, transparent 74%),
+      radial-gradient(1000px 760px at 86% 16%, rgba(150, 92, 255, .10), transparent 72%),
+      var(--bg);
+    background-repeat: no-repeat;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(520px 420px at 14% 24%, rgba(52, 104, 240, .22), transparent 70%),
+      radial-gradient(680px 540px at 88% 8%, rgba(126, 78, 240, .26), transparent 72%),
+      radial-gradient(560px 460px at 72% 80%, rgba(52, 104, 240, .13), transparent 74%);
+    filter: blur(46px);
+  }
+
+  ::selection { background: rgba(52, 104, 240, .32); color: #fff; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 0 32px; }
+
+  /* Nav */
+  .nav {
+    padding: 48px 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .nav-title {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #93a0b2;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .nav-title:hover { color: #cfe0ff; }
+  .nav-links { display: flex; align-items: center; gap: 10px; }
+  .nav-link,
+  .nav-link.is-active {
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .13);
+    background: rgba(255, 255, 255, .05);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    color: #c3cfe0;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color .2s, border-color .2s, background .2s;
+    white-space: nowrap;
+  }
+  .nav-link:hover {
+    color: #ffffff;
+    border-color: rgba(157, 186, 255, .5);
+    background: rgba(52, 104, 240, .18);
+  }
+  .nav-link.is-active {
+    color: #e8efff;
+    border-color: rgba(140, 175, 255, .48);
+    background: linear-gradient(140deg, rgba(52, 104, 240, .46), rgba(122, 92, 226, .3));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .16),
+      0 8px 24px -12px rgba(52, 104, 240, .95),
+      0 0 20px -6px rgba(122, 92, 226, .55);
+  }
+  .nav-year {
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, .12);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 1px;
+    font-size: 13px;
+    color: #8f9aab;
+  }
+
+  /* Hero */
+  .hero { padding: 40px 0 56px; }
+  .hero-label {
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #8fb2ff;
+    margin-bottom: 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .hero h1 {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -1px;
+    margin-bottom: 20px;
+    background: linear-gradient(96deg, #ffffff 0%, #e2ecff 36%, #a9c4ff 68%, #7a9dff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .hero h1 span { color: transparent; }
+  .hero-desc {
+    font-size: 16px;
+    color: var(--text-secondary);
+    max-width: 640px;
+    margin-bottom: 32px;
+  }
+  .tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(255, 255, 255, .04);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+  .tab {
+    font-size: 13px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    color: #aab6c6;
+    text-decoration: none;
+    transition: color .2s, background .2s, border-color .2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: #ffffff; background: rgba(52, 104, 240, .16); }
+  .tab.is-active {
+    color: #eaf1ff;
+    background: linear-gradient(140deg, rgba(52, 104, 240, .55), rgba(122, 92, 226, .38));
+    border-color: rgba(140, 175, 255, .4);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .18),
+      0 8px 20px -12px rgba(52, 104, 240, .9);
+  }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  .stat { padding: 20px 22px; border-radius: 14px; }
+  .stat .num {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(96deg, #ffffff, #a9c4ff 55%, #7a9dff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .stat .lbl { font-size: 12px; color: var(--text-muted); margin-top: 6px; letter-spacing: .5px; }
+  .stat .sub { font-size: 12px; color: #8fb2ff; margin-top: 4px; }
+
+  .result-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+  .screen {
+    padding: 14px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid rgba(126, 163, 255, .45);
+    box-shadow:
+      0 18px 40px -30px rgba(0, 0, 0, .9),
+      0 0 26px -14px rgba(52, 104, 240, .9);
+  }
+  .screen .figure-label { color: #3f5b96; }
+  .screen img { display: block; width: 100%; height: auto; border-radius: 8px; }
+
+  .log-card { padding: 16px 18px; border-radius: 14px; }
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+  .log-table th {
+    text-align: left;
+    font-weight: 500;
+    color: #7f8a97;
+    padding: 6px 8px;
+    border-bottom: 1px solid #232c35;
+  }
+  .log-table td {
+    color: #c3ced9;
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+  }
+  .log-table tr:last-child td { border-bottom: none; }
+  .log-final {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .log-final b { color: #8fb2ff; }
+  .result-note { margin: 14px 2px 0; font-size: 13px; color: var(--text-muted); }
+
+  /* 在线工具 + 结果图 并排 */
+  .tool-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+  .tool-card { padding: 14px; border-radius: 14px; }
+  .tool-iframe {
+    display: block;
+    width: 100%;
+    height: 600px;
+    border: 0;
+    border-radius: 10px;
+    background: #0a0f17;
+  }
+  .tool-open { margin-top: 10px; font-size: 12px; text-align: right; }
+  .tool-open a { color: #8fb2ff; text-decoration: none; }
+  .tool-open a:hover { color: #cfe0ff; }
+
+  /* 代码关键行高亮 */
+  .code-hl {
+    display: inline-block;
+    width: 100%;
+    background: rgba(140, 47, 69, .32);
+    border-left: 2px solid #e08a9a;
+    box-shadow: inset 0 0 0 1px rgba(224, 138, 154, .18);
+  }
+
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; }
+  .tag {
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #151b22;
+    border: 1px solid rgba(255, 255, 255, .07);
+    color: #a9b5c4;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .3px;
+  }
+
+  /* Section */
+  section { padding: 8px 0 64px; }
+  .section-head { margin-bottom: 28px; }
+  .section-num {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #8fb2ff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-bottom: 10px;
+  }
+  .section-title { font-size: 26px; font-weight: 700; letter-spacing: -.4px; margin-bottom: 10px; }
+  .section-sub { font-size: 14px; color: var(--text-muted); max-width: 640px; }
+
+  .glass {
+    background: linear-gradient(158deg, rgba(40, 50, 66, .55) 0%, rgba(14, 19, 26, .42) 100%);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(22px) saturate(155%);
+    border: 1px solid rgba(255, 255, 255, .09);
+    box-shadow:
+      0 26px 60px -34px rgba(0, 0, 0, .92),
+      inset 0 1px 0 rgba(255, 255, 255, .08),
+      inset 0 -1px 0 rgba(0, 0, 0, .28);
+    border-radius: 14px;
+  }
+
+  /* Overview cards */
+  .overview-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .overview-card { padding: 24px; border-radius: 14px; }
+  .overview-card h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #eef3f8;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .overview-card h3::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(58, 104, 240, .9);
+  }
+  .overview-card p { font-size: 14px; color: var(--text-secondary); }
+  .overview-card .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: #9dbaff;
+  }
+  .overview-card.wide { grid-column: 1 / -1; }
+
+  /* Code window */
+  .code-card { padding: 0; overflow: hidden; }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(255, 255, 255, .03);
+  }
+  .code-file {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: #c8d6ea;
+    letter-spacing: .3px;
+  }
+  .code-file b { color: #8fb2ff; font-weight: 600; }
+  .code-meta {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: .5px;
+    white-space: nowrap;
+  }
+  .code-window { position: relative; background: #090c12; }
+  .code-scroll {
+    max-height: 460px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: #090c12;
+    padding: 0 18px 18px 0;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .code-scroll::-webkit-scrollbar { width: 0; height: 0; }
+
+  /* 自绘滚动条（可拖拽） */
+  .cs-track {
+    position: absolute;
+    background: rgba(255, 255, 255, .05);
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+  }
+  .cs-v { top: 8px; right: 5px; bottom: 18px; width: 11px; }
+  .cs-h { left: 12px; right: 20px; bottom: 5px; height: 11px; }
+  .code-window.no-h .cs-v { bottom: 8px; }
+  .code-window.no-v .cs-h { right: 8px; }
+  .code-window.no-h .cs-h,
+  .code-window.no-v .cs-v { display: none; }
+
+  .cs-thumb {
+    position: absolute;
+    background: rgba(126, 163, 255, .55);
+    border-radius: 999px;
+    cursor: grab;
+    touch-action: none;
+    transition: background .15s;
+  }
+  .cs-thumb:hover { background: rgba(126, 163, 255, .85); }
+  .cs-thumb.is-dragging { background: rgba(157, 186, 255, .95); cursor: grabbing; }
+  .cs-v .cs-thumb { left: 3px; width: 5px; top: 0; }
+  .cs-h .cs-thumb { top: 3px; height: 5px; left: 0; }
+
+  .code-scroll pre {
+    margin: 0;
+    padding: 18px 8px 4px 20px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: #cfd9e6;
+    tab-size: 4;
+    white-space: pre;
+  }
+  .code-scroll pre .c { color: #6f7d8f; }
+  .code-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .code-hint::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #6f96ff;
+  }
+
+  /* Figures */
+  .figure-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .figure-card { padding: 14px; border-radius: 14px; }
+  .figure-label {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8fb2ff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin: 2px 0 10px;
+  }
+  .figure-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, .1);
+  }
+  .legend {
+    margin-top: 18px;
+    padding: 18px 20px;
+    border-radius: 12px;
+  }
+  .legend-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #12207a 0%, #1c56c8 26%, #21b3b8 46%, #d7d64b 70%, #f0743a 86%, #e3222f 100%);
+    box-shadow: 0 0 18px -4px rgba(52, 104, 240, .7);
+    margin-bottom: 12px;
+  }
+  .legend-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-bottom: 12px;
+  }
+  .legend p { font-size: 14px; color: var(--text-secondary); }
+  .legend p b.red { color: #f07a6a; font-weight: 600; }
+  .legend p b.blue { color: #7ea3ff; font-weight: 600; }
+
+  /* Summary */
+  .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .summary-item { padding: 22px 24px; border-radius: 14px; }
+  .summary-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #6f96ff;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .summary-item h4 { font-size: 15px; font-weight: 600; color: #eef3f8; margin-bottom: 8px; }
+  .summary-item p { font-size: 14px; color: var(--text-secondary); }
+
+  /* 问题 / 展望 双模块 */
+  .split-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .mini-card { padding: 22px 24px; border-radius: 14px; }
+  .mini-card h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #eef3f8;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .mini-card h3::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(58, 104, 240, .9);
+  }
+  .mini-card ul { list-style: none; display: grid; gap: 10px; }
+  .mini-card li {
+    position: relative;
+    padding-left: 14px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .mini-card li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(126, 163, 255, .85);
+  }
+
+  .quote {
+    margin-top: 22px;
+    padding: 24px 26px;
+    border-radius: 14px;
+  }
+  .quote p { font-size: 16px; color: #eef3f8; line-height: 1.75; }
+  .quote p span { color: #8fb2ff; }
+
+  footer {
+    padding: 32px 0 56px;
+    border-top: 1px solid #171d24;
+    margin-top: 8px;
+  }
+  footer p { font-size: 13px; color: #7a8693; }
+
+  @media (max-width: 720px) {
+    .container { padding: 0 20px; }
+    .nav { flex-wrap: wrap; gap: 12px; padding: 32px 0 20px; }
+    .nav-links { flex-wrap: wrap; gap: 8px; }
+    .nav-year { display: none; }
+    .hero { padding: 28px 0 40px; }
+    .hero h1 { font-size: 30px; }
+    .hero-desc { font-size: 15px; }
+    .section-title { font-size: 22px; }
+    .overview-grid, .figure-grid, .summary-grid, .split-grid { grid-template-columns: 1fr; }
+    .stats, .result-grid { grid-template-columns: 1fr; }
+    .tool-grid { grid-template-columns: 1fr; }
+    .tool-iframe { height: 520px; }
+    .stat .num { font-size: 26px; }
+    .code-scroll { max-height: 380px; }
+  }
+
+  @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .glass, .tag { background: rgba(18, 24, 31, .97); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Nav -->
+  <div class="nav">
+    <a class="nav-title" href="luoqiyin_agent_report.html">AI Agent Report</a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a class="nav-link" href="luoqiyin_agent_report.html">Agent 报告</a>
+      <a class="nav-link" href="index.html">MLP 学习可视化</a>
+      <a class="nav-link is-active" href="ai-forensics.html" aria-current="page">AI 鉴伪学习研究</a>
+      <span class="nav-year">2026</span>
+    </nav>
+  </div>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-label">Stage 03 · Boxed Explanation</div>
+    <h1>鉴伪<span>框选解释</span></h1>
+    <p class="hero-desc">
+      让浏览器里的模型不只会给一个“AI 概率”，还能把它最看重的几块区域自动框出来，并交给多模态模型解释框里到底是什么。
+    </p>
+    <div class="tabs" role="tablist" aria-label="实验阶段">
+      <a class="tab" href="ai-forensics.html">初步实验</a>
+      <a class="tab" href="ai-forensics-finetune.html">小样本微调</a>
+      <a class="tab is-active" href="ai-forensics-boxes.html" aria-current="page">鉴伪框选解释</a>
+    </div>
+    <div class="hero-tags">
+      <span class="tag">ONNX · 浏览器端推理</span>
+      <span class="tag">Grad-CAM · P90 阈值</span>
+      <span class="tag">自动框选 Top 3</span>
+      <span class="tag">Qwen-VL 描述框内</span>
+    </div>
+  </header>
+
+  <!-- 01 What it does -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">01 / Pipeline</div>
+      <h2 class="section-title">这套工具做了什么</h2>
+    </div>
+
+    <div class="overview-grid">
+      <div class="overview-card glass">
+        <h3>训练模型</h3>
+        <p>沿用小样本微调后的 <span class="mono">finetuned_model.pth</span>，转成 ONNX，塞进单文件网页，在浏览器里直接跑。</p>
+      </div>
+
+      <div class="overview-card glass">
+        <h3>测试模型</h3>
+        <p>50 张隔离测试图（25 张 AI、25 张真实），答对 47 张，准确率 <b class="blue">94.00%</b>。</p>
+      </div>
+
+      <div class="overview-card glass">
+        <h3>自动加框</h3>
+        <p>先生成 Grad-CAM 热力图，取 P90 当门槛：高过门槛的像素留下并连成片，去掉碎块，只留面积最大的 3 块，画成酒红框并标上编号和分数。</p>
+      </div>
+
+      <div class="overview-card glass">
+        <h3>最终结果</h3>
+        <p>以 test.jpg 为例，AI 生成概率 <b class="red">99.78%</b>，自动画出 3 个红框（#1 0.70、#2 0.63、#3 0.50），再交给 Qwen-VL 描述每个框里的内容。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 Tool & Result -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">02 / Tool &amp; Result</div>
+      <h2 class="section-title">在线工具与运行结果</h2>
+      <p class="section-sub">左侧是可直接上传图片试用的工具；右侧是 test.jpg 跑出来的结果。</p>
+    </div>
+
+    <div class="tool-grid">
+      <div class="tool-card glass">
+        <div class="figure-label">Live · 鉴伪证据台（可上传自己的图片）</div>
+        <iframe src="forensics-tool.html" class="tool-iframe" loading="lazy" title="鉴伪证据台在线工具"></iframe>
+        <div class="tool-open"><a href="forensics-tool.html" target="_blank" rel="noopener">在新窗口打开工具 →</a></div>
+      </div>
+
+      <div class="figure-card glass">
+        <div class="figure-label">Result · test.jpg</div>
+        <img src="forensics/stage3/result-boxes.png" alt="test.jpg 的鉴伪框选结果，3 个酒红框，AI 生成概率 99.78%">
+      </div>
+    </div>
+
+    <div class="legend glass">
+      <div class="legend-bar"></div>
+      <div class="legend-scale">
+        <span>更像真实</span>
+        <span>中性</span>
+        <span>更像 AI 伪造</span>
+      </div>
+      <p>
+        <b class="red">越红</b>的地方是模型认为“最像 AI 伪造”的证据；<b class="blue">深蓝色</b>是它认为“最真实”的地方。
+        三个酒红框就是按激活强度自动选出来的前 3 块区域。
+      </p>
+    </div>
+
+    <div class="quote glass">
+      <p>
+        有了框，解释就从“这张图是假的”变成了“模型是在<span>袖口、左眼、左上角栏杆</span>这些地方发现了不自然”——结论终于有了出处。
+      </p>
+    </div>
+  </section>
+
+  <!-- 03 Code -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">03 / Code</div>
+      <h2 class="section-title">关键代码</h2>
+      <p class="section-sub">只贴最核心的两段：阈值与框选、模型推理与调用。</p>
+    </div>
+
+    <div class="code-card glass" style="margin-bottom:16px;">
+      <div class="code-head">
+        <div class="code-file"><b>trace-core.js</b> · P90 阈值 + 连通域 + 取前 3 块</div>
+        <div class="code-meta">trace-core.js · L51–L167</div>
+      </div>
+      <div class="code-window" data-code-window>
+        <div class="code-scroll">
+<pre>  /** NumPy's default linear quantile: h=(n-1)*q, interpolate. */
+  function linearQuantile(values, q) {
+    const sorted = Float32Array.from(values);
+    sorted.sort();
+    if (!sorted.length) return 0;
+    const h = (sorted.length - 1) * q;
+    const low = Math.floor(h);
+    const high = Math.ceil(h);
+    return sorted[low] + (sorted[high] - sorted[low]) * (h - low);
+  }
+
+  /**
+   * P90 binarization + 8-connected components + largest boxes.
+   *
+   * @param {Float32Array|number[]} cam Grad-CAM at the analyzed image size.
+   * @param {number} width
+   * @param {number} height
+   * @param {{percentile?:number, maxBoxes?:number, minAreaRatio?:number}} options
+   */
+  function extractBoxes(cam, width, height, options) {
+    const opts = Object.assign(
+      { percentile: 90, maxBoxes: 3, minAreaRatio: 0.001 },
+      options || {}
+    );
+    const n = width * height;
+    if (!n || cam.length !== n) throw new Error("extractBoxes: size mismatch");
+
+    const quantile = opts.percentile / 100;<span class="code-hl">    const threshold = linearQuantile(cam, quantile);  // 算出 P90 门槛，后面二值化、连通域都靠它</span>
+    let maxValue = 0;
+    for (let i = 0; i &lt; n; i += 1) {
+      if (cam[i] &gt; maxValue) maxValue = cam[i];
+    }
+
+    const minimumArea = Math.max(9, Math.floor(n * opts.minAreaRatio));
+    if (maxValue &lt;= 0) {
+      return { threshold, maxValue, boxes: [], kept: 0, components: 0 };
+    }
+
+    // ……8 连通域遍历：把高于 threshold 的相邻像素合成一块，
+    //     记录每块的面积、均值、外接矩形 [x1,y1,x2,y2]……
+
+    components.sort(
+      (a, b) =&gt; b.area - a.area || a.y1 - b.y1 || a.x1 - b.x1
+    );
+    const kept = components.slice(0, Math.max(1, opts.maxBoxes));
+    const boxes = kept.map((component, index) =&gt; ({
+      id: index + 1,
+      bbox: [component.x1, component.y1, component.x2, component.y2],
+      area_px: component.area,
+      area_ratio: component.area / n,
+      mean_activation: component.mean,   // 平均激活分数，即框旁标注的 0.70 / 0.63 / 0.50
+      max_activation: component.max,
+    }));
+    return {
+      threshold,
+      maxValue,
+      boxes,
+      kept: boxes.length,
+      components: components.length,
+    };
+  }</pre>
+        </div>
+        <div class="cs-track cs-v"><div class="cs-thumb" data-axis="y"></div></div>
+        <div class="cs-track cs-h"><div class="cs-thumb" data-axis="x"></div></div>
+      </div>
+      <div class="code-hint">高亮行是整段的关键：先算出 P90 阈值，之后高于它的像素才会被保留、连成块。</div>
+    </div>
+
+    <div class="code-card glass">
+      <div class="code-head">
+        <div class="code-file"><b>app.js</b> · 加载模型 + 实际推理 + 调用框选</div>
+        <div class="code-meta">app.js · L157–L181 / L394–L429</div>
+      </div>
+      <div class="code-window" data-code-window>
+        <div class="code-scroll">
+<pre>  async function initModel() {
+    if (!window.ort || !window.ort.InferenceSession) {
+      throw new Error("ONNX Runtime 未加载。");
+    }
+    const asset = (id) =&gt; document.getElementById(id).textContent.trim();
+
+    // Model + WASM are gzip-compressed to keep this single HTML small.
+    const modelBytes = await gunzip(await decodeBase64(asset("trace-model-data")));
+    const wasmBytes = await gunzip(await decodeBase64(asset("trace-wasm-data")));
+
+    // A data: module avoids any blob/file-origin dynamic-import restrictions.
+    const mjsUrl = "data:text/javascript;base64," + asset("trace-mjs-data");
+    const wasmUrl = URL.createObjectURL(
+      new Blob([wasmBytes], { type: "application/wasm" })
+    );
+    window.ort.env.logLevel = "error";
+    window.ort.env.wasm.numThreads = 1;
+    window.ort.env.wasm.simd = true;
+    window.ort.env.wasm.wasmPaths = { mjs: mjsUrl, wasm: wasmUrl };
+    return window.ort.InferenceSession.create(modelBytes, {
+      executionProviders: ["wasm"],
+      graphOptimizationLevel: "all",
+    });
+  }
+
+  // —— 上传图片后的推理流程（节选）——
+
+      const feeds = {
+        input: new window.ort.Tensor("float32", modelInput, [1, 3, 224, 224]),
+      };<span class="code-hl">      const outputs = await session.run(feeds);  // 模型真正跑这一句，拿到 logits 和 cam</span>
+      if (seq !== state.opSeq) return;
+      const logit = Number(outputs.logits.data[0]);
+      const aiProbability = 1 / (1 + Math.exp(logit));
+
+      let cam224 = Core.resizeBilinear(
+        new Float32Array(outputs.cam.data), 7, 7, 224, 224
+      );
+      // ……归一化后放大到原图尺寸……
+      const boxResult = Core.extractBoxes(camHigh, working.width, working.height, {
+        percentile: 90,
+        maxBoxes: 3,
+        minAreaRatio: 0.001,
+      });
+
+      drawEvidenceBoxes(context, boxResult.boxes, working.width, working.height);</pre>
+        </div>
+        <div class="cs-track cs-v"><div class="cs-thumb" data-axis="y"></div></div>
+        <div class="cs-track cs-h"><div class="cs-thumb" data-axis="x"></div></div>
+      </div>
+    </div>
+
+    <div class="code-hint">两个代码窗口都可上下、左右拖动滚动条查看完整内容</div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>LQY · 2026 · Built with TRAE</p>
+  </footer>
+
+</div>
+<script>
+(function () {
+  document.querySelectorAll('[data-code-window]').forEach(function (win) {
+    var scroll = win.querySelector('.code-scroll');
+    var vTrack = win.querySelector('.cs-v');
+    var vThumb = vTrack.querySelector('.cs-thumb');
+    var hTrack = win.querySelector('.cs-h');
+    var hThumb = hTrack.querySelector('.cs-thumb');
+
+    function layout() {
+      var needV = scroll.scrollHeight > scroll.clientHeight + 1;
+      var needH = scroll.scrollWidth > scroll.clientWidth + 1;
+      win.classList.toggle('no-v', !needV);
+      win.classList.toggle('no-h', !needH);
+      if (needV) {
+        var vLen = vTrack.clientHeight;
+        var vSize = Math.max(44, Math.round(vLen * scroll.clientHeight / scroll.scrollHeight));
+        var vMax = scroll.scrollHeight - scroll.clientHeight;
+        vThumb.style.height = vSize + 'px';
+        vThumb.style.transform = 'translateY(' + ((scroll.scrollTop / vMax) * (vLen - vSize)) + 'px)';
+      }
+      if (needH) {
+        var hLen = hTrack.clientWidth;
+        var hSize = Math.max(44, Math.round(hLen * scroll.clientWidth / scroll.scrollWidth));
+        var hMax = scroll.scrollWidth - scroll.clientWidth;
+        hThumb.style.width = hSize + 'px';
+        hThumb.style.transform = 'translateX(' + ((scroll.scrollLeft / hMax) * (hLen - hSize)) + 'px)';
+      }
+    }
+
+    function bindDrag(track, thumb, axis) {
+      thumb.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        thumb.setPointerCapture(e.pointerId);
+        thumb.classList.add('is-dragging');
+        var start = axis === 'y' ? e.clientY : e.clientX;
+        var startScroll = axis === 'y' ? scroll.scrollTop : scroll.scrollLeft;
+
+        function onMove(ev) {
+          var delta = (axis === 'y' ? ev.clientY : ev.clientX) - start;
+          var trackLen = axis === 'y' ? track.clientHeight : track.clientWidth;
+          var thumbLen = axis === 'y' ? thumb.offsetHeight : thumb.offsetWidth;
+          var maxScroll = axis === 'y'
+            ? scroll.scrollHeight - scroll.clientHeight
+            : scroll.scrollWidth - scroll.clientWidth;
+          var ratio = maxScroll / Math.max(1, trackLen - thumbLen);
+          if (axis === 'y') scroll.scrollTop = startScroll + delta * ratio;
+          else scroll.scrollLeft = startScroll + delta * ratio;
+        }
+
+        function onUp() {
+          thumb.classList.remove('is-dragging');
+          thumb.removeEventListener('pointermove', onMove);
+          thumb.removeEventListener('pointerup', onUp);
+          thumb.removeEventListener('pointercancel', onUp);
+        }
+
+        thumb.addEventListener('pointermove', onMove);
+        thumb.addEventListener('pointerup', onUp);
+        thumb.addEventListener('pointercancel', onUp);
+      });
+
+      track.addEventListener('pointerdown', function (e) {
+        if (e.target === thumb) return;
+        var rect = track.getBoundingClientRect();
+        var pos = axis === 'y' ? (e.clientY - rect.top) : (e.clientX - rect.left);
+        var len = axis === 'y' ? track.clientHeight : track.clientWidth;
+        var thumbLen = axis === 'y' ? thumb.offsetHeight : thumb.offsetWidth;
+        var target = (pos - thumbLen / 2) / Math.max(1, len - thumbLen);
+        target = Math.min(1, Math.max(0, target));
+        if (axis === 'y') scroll.scrollTop = target * (scroll.scrollHeight - scroll.clientHeight);
+        else scroll.scrollLeft = target * (scroll.scrollWidth - scroll.clientWidth);
+      });
+    }
+
+    bindDrag(vTrack, vThumb, 'y');
+    bindDrag(hTrack, hThumb, 'x');
+    scroll.addEventListener('scroll', layout);
+    window.addEventListener('resize', layout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+    layout();
+  });
+})();
+</script>
+</body>
+</html>
