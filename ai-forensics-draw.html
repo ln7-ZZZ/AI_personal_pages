@@ -300,26 +300,38 @@
   }
 
   /* 工具区：左侧工具 + 右侧示例图 */
-  .section-tool {
-    width: min(1480px, calc(100vw - 32px));
-    position: relative;
-    left: 50%;
-    transform: translateX(-50%);
-  }
   .tool-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-columns: minmax(0, 1fr) 320px;
     gap: 16px;
-    align-items: start;
+    align-items: stretch;
   }
-  .tool-samples { display: grid; gap: 14px; }
+  .tool-samples {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 14px;
+    height: 100%;
+    min-height: 0;
+  }
   .sample {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     border-radius: 12px;
     overflow: hidden;
     padding: 0;
   }
-  .sample img { display: block; width: 100%; height: auto; }
+  .sample img {
+    flex: 1 1 auto;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: 14% center;
+  }
   .sample figcaption {
+    flex: none;
     padding: 8px 11px 10px;
     font-size: 11.5px;
     line-height: 1.5;
@@ -462,7 +474,8 @@
 
   @media (max-width: 1080px) {
     .tool-layout { grid-template-columns: 1fr; }
-    .tool-samples { grid-template-columns: repeat(2, 1fr); }
+    .tool-samples { grid-template-columns: repeat(2, 1fr); grid-template-rows: auto; height: auto; }
+    .sample img { aspect-ratio: 1.37; height: auto; }
     .four-grid { grid-template-columns: repeat(2, 1fr); }
     .three-grid { grid-template-columns: 1fr; }
     .flow-card { grid-template-columns: 1fr; gap: 16px; }
@@ -471,7 +484,6 @@
   }
 
   @media (max-width: 720px) {
-    .section-tool { width: 100%; left: auto; transform: none; }
     .tool-samples { grid-template-columns: 1fr; }
     .container { padding: 0 20px; }
     .nav { flex-wrap: wrap; gap: 12px; padding: 32px 0 20px; }
