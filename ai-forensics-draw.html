@@ -299,6 +299,35 @@
     color: var(--text-muted);
   }
 
+  /* 工具区：左侧工具 + 右侧示例图 */
+  .section-tool {
+    width: min(1480px, calc(100vw - 32px));
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .tool-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 16px;
+    align-items: start;
+  }
+  .tool-samples { display: grid; gap: 14px; }
+  .sample {
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 0;
+  }
+  .sample img { display: block; width: 100%; height: auto; }
+  .sample figcaption {
+    padding: 8px 11px 10px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    border-top: 1px solid rgba(255, 255, 255, .07);
+  }
+  .sample figcaption b { color: #9dbaff; font-weight: 600; }
+
   /* 多栏卡片 */
   .three-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .four-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -432,6 +461,8 @@
   footer p { font-size: 13px; color: #7a8693; }
 
   @media (max-width: 1080px) {
+    .tool-layout { grid-template-columns: 1fr; }
+    .tool-samples { grid-template-columns: repeat(2, 1fr); }
     .four-grid { grid-template-columns: repeat(2, 1fr); }
     .three-grid { grid-template-columns: 1fr; }
     .flow-card { grid-template-columns: 1fr; gap: 16px; }
@@ -440,6 +471,8 @@
   }
 
   @media (max-width: 720px) {
+    .section-tool { width: 100%; left: auto; transform: none; }
+    .tool-samples { grid-template-columns: 1fr; }
     .container { padding: 0 20px; }
     .nav { flex-wrap: wrap; gap: 12px; padding: 32px 0 20px; }
     .nav-links { flex-wrap: wrap; gap: 8px; }
@@ -501,26 +534,39 @@
   </header>
 
   <!-- 01 Tool -->
-  <section>
+  <section class="section-tool">
     <div class="section-head">
       <div class="section-num">01 / Live Demo</div>
       <h2 class="section-title">溶图定位台</h2>
       <p class="section-sub">上传一张图、选好画风，直接在浏览器里跑模型：给出 AI 概率、热力图和可疑区域。图片不会离开本机。</p>
     </div>
 
-    <div class="tool-frame glass">
-      <div class="tool-bar">
-        <div class="figure-label">Live · 溶图定位台（可上传自己的图片）</div>
-        <a class="tool-link" href="inpaint-live.html" target="_blank" rel="noopener">在新窗口打开 →</a>
-      </div>
-      <div class="tool-slot" id="tool-slot">
-        <div class="tool-placeholder" id="tool-ph">
-          <div class="tp-mark"></div>
-          <p>首次需要下载约 83MB 的模型，加载一次后会缓存</p>
-          <button class="tool-start" id="tool-start" type="button">开始检测</button>
+    <div class="tool-layout">
+      <div class="tool-frame glass">
+        <div class="tool-bar">
+          <div class="figure-label">Live · 溶图定位台（可上传自己的图片）</div>
+          <a class="tool-link" href="inpaint-live.html" target="_blank" rel="noopener">在新窗口打开 →</a>
         </div>
+        <div class="tool-slot" id="tool-slot">
+          <div class="tool-placeholder" id="tool-ph">
+            <div class="tp-mark"></div>
+            <p>首次需要下载模型，加载一次后会缓存</p>
+            <button class="tool-start" id="tool-start" type="button">开始检测</button>
+          </div>
+        </div>
+        <p class="tool-note">图片不会上传，推理全在浏览器里完成；红框是模型的注意力热点，不是人工标注的伪造痕迹。</p>
       </div>
-      <p class="tool-note">图片不会上传，推理全在浏览器里完成；红框是模型的注意力热点，不是人工标注的伪造痕迹。</p>
+
+      <aside class="tool-samples">
+        <figure class="sample glass">
+          <img src="forensics/stage4/result-a.jpg" alt="二维画作检测结果，AI 概率 5.9%">
+          <figcaption><b>5.9%</b> · 未发现明显 AI 痕迹，不标框</figcaption>
+        </figure>
+        <figure class="sample glass">
+          <img src="forensics/stage4/result-b.jpg" alt="二维画作检测结果，AI 概率 51.7%，标出两处可疑框">
+          <figcaption><b>51.7%</b> · 需人工复核，标出可疑框</figcaption>
+        </figure>
+      </aside>
     </div>
   </section>
 
