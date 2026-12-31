@@ -739,22 +739,19 @@
       f.title = '溶图定位台';
       slot.innerHTML = '';
       slot.appendChild(f);
-      f.addEventListener('load', function () {
+      // 大图解码较慢，加载期间持续校正高度，直到内容稳定
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries += 1;
         try {
-          var doc = f.contentDocument || f.contentWindow.document;
-          var sync = function () {
+          var doc = f.contentDocument;
+          if (doc && doc.body) {
             var h = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
             if (h > 300) f.style.height = h + 'px';
-          };
-          sync();
-          if (window.ResizeObserver) {
-            new ResizeObserver(sync).observe(doc.body);
-          } else {
-            setTimeout(sync, 600);
-            setTimeout(sync, 1600);
           }
         } catch (e) {}
-      });
+        if (tries > 80) clearInterval(timer);
+      }, 500);
     }, 400);
   }
   if (document.readyState === 'complete') loadTool();
