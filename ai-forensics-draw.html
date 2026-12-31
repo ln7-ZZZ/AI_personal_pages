@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>AI 绘图鉴伪 · AI 鉴伪 · LQY</title>
+<style>
+  :root {
+    --bg: #080a0d;
+    --text: #e9eef3;
+    --text-secondary: #a7b0bc;
+    --text-muted: #7c8794;
+    --accent: #3468f0;
+    --accent-dark: #7ea3ff;
+    --border: rgba(255, 255, 255, .09);
+    --tag-bg: #151b22;
+    color-scheme: dark;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+    background:
+      radial-gradient(1200px 640px at 10% -10%, rgba(52, 104, 240, .18), transparent 64%),
+      radial-gradient(1600px 1100px at 102% -20%, rgba(126, 78, 240, .34), rgba(96, 52, 184, .14) 46%, transparent 74%),
+      radial-gradient(1000px 760px at 86% 16%, rgba(150, 92, 255, .10), transparent 72%),
+      var(--bg);
+    background-repeat: no-repeat;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(520px 420px at 14% 24%, rgba(52, 104, 240, .22), transparent 70%),
+      radial-gradient(680px 540px at 88% 8%, rgba(126, 78, 240, .26), transparent 72%),
+      radial-gradient(560px 460px at 72% 80%, rgba(52, 104, 240, .13), transparent 74%);
+    filter: blur(46px);
+  }
+
+  ::selection { background: rgba(52, 104, 240, .32); color: #fff; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+
+  /* Nav */
+  .nav {
+    padding: 48px 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .nav-title {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #93a0b2;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .nav-title:hover { color: #cfe0ff; }
+  .nav-links { display: flex; align-items: center; gap: 10px; }
+  .nav-link,
+  .nav-link.is-active {
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .13);
+    background: rgba(255, 255, 255, .05);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    color: #c3cfe0;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color .2s, border-color .2s, background .2s;
+    white-space: nowrap;
+  }
+  .nav-link:hover {
+    color: #ffffff;
+    border-color: rgba(157, 186, 255, .5);
+    background: rgba(52, 104, 240, .18);
+  }
+  .nav-link.is-active {
+    color: #e8efff;
+    border-color: rgba(140, 175, 255, .48);
+    background: linear-gradient(140deg, rgba(52, 104, 240, .46), rgba(122, 92, 226, .3));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .16),
+      0 8px 24px -12px rgba(52, 104, 240, .95),
+      0 0 20px -6px rgba(122, 92, 226, .55);
+  }
+  .nav-year {
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, .12);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 1px;
+    font-size: 13px;
+    color: #8f9aab;
+  }
+
+  /* Hero */
+  .hero { padding: 40px 0 48px; }
+  .hero-label {
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #8fb2ff;
+    margin-bottom: 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .hero h1 {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -1px;
+    margin-bottom: 20px;
+    background: linear-gradient(96deg, #ffffff 0%, #e2ecff 36%, #a9c4ff 68%, #7a9dff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .hero-desc {
+    font-size: 16px;
+    color: var(--text-secondary);
+    max-width: 720px;
+    margin-bottom: 32px;
+  }
+  .tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(255, 255, 255, .04);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+  .tab {
+    font-size: 13px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    color: #aab6c6;
+    text-decoration: none;
+    transition: color .2s, background .2s, border-color .2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: #ffffff; background: rgba(52, 104, 240, .16); }
+  .tab.is-active {
+    color: #eaf1ff;
+    background: linear-gradient(140deg, rgba(52, 104, 240, .55), rgba(122, 92, 226, .38));
+    border-color: rgba(140, 175, 255, .4);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .18),
+      0 8px 20px -12px rgba(52, 104, 240, .9);
+  }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; }
+  .tag {
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #151b22;
+    border: 1px solid rgba(255, 255, 255, .07);
+    color: #a9b5c4;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .3px;
+  }
+
+  /* Section */
+  section { padding: 8px 0 60px; }
+  .section-head { margin-bottom: 26px; }
+  .section-num {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #8fb2ff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-bottom: 10px;
+  }
+  .section-title { font-size: 26px; font-weight: 700; letter-spacing: -.4px; margin-bottom: 10px; }
+  .section-sub { font-size: 14px; color: var(--text-muted); max-width: 780px; }
+
+  .glass {
+    background: linear-gradient(158deg, rgba(40, 50, 66, .55) 0%, rgba(14, 19, 26, .42) 100%);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(22px) saturate(155%);
+    border: 1px solid rgba(255, 255, 255, .09);
+    box-shadow:
+      0 26px 60px -34px rgba(0, 0, 0, .92),
+      inset 0 1px 0 rgba(255, 255, 255, .08),
+      inset 0 -1px 0 rgba(0, 0, 0, .28);
+    border-radius: 14px;
+  }
+
+  /* 通用小标题 */
+  .card-h {
+    font-size: 15px;
+    font-weight: 600;
+    color: #eef3f8;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .card-h::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(58, 104, 240, .9);
+    flex: none;
+  }
+  .card-p { font-size: 14px; color: var(--text-secondary); }
+
+  /* 在线工具 */
+  .tool-frame { padding: 14px; border-radius: 16px; }
+  .tool-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 2px 2px 12px;
+  }
+  .figure-label {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8fb2ff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .tool-link { font-size: 12.5px; color: #8fb2ff; text-decoration: none; white-space: nowrap; }
+  .tool-link:hover { color: #cfe0ff; }
+  .tool-slot {
+    position: relative;
+    width: 100%;
+    min-height: 760px;
+    border-radius: 10px;
+    background: #06080c;
+    overflow: hidden;
+  }
+  .tool-slot iframe { display: block; width: 100%; height: 760px; border: 0; }
+  .tool-placeholder {
+    height: 760px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #7c8794;
+    font-size: 13px;
+  }
+  .tool-placeholder .tp-mark {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: linear-gradient(140deg, #2f5fe0, #6f6cf2);
+    box-shadow: 0 0 24px rgba(52, 104, 240, .7);
+  }
+  .tool-placeholder a { color: #8fb2ff; text-decoration: none; }
+  .tool-placeholder a:hover { color: #cfe0ff; }
+  .tool-note {
+    margin: 12px 2px 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  /* 多栏卡片 */
+  .three-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .four-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .col-card { padding: 24px; border-radius: 14px; }
+  .col-card .col-ix {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    letter-spacing: 1.5px;
+    color: #6f96ff;
+    margin-bottom: 10px;
+  }
+
+  /* 流程图 */
+  .flow { position: relative; display: grid; gap: 14px; }
+  .flow::before {
+    content: "";
+    position: absolute;
+    left: 23px;
+    top: 24px;
+    bottom: 24px;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(180deg,
+      rgba(52, 104, 240, .70) 0%,
+      rgba(122, 92, 226, .45) 50%,
+      rgba(122, 92, 226, .10) 100%);
+  }
+  .flow-step { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 18px; }
+  .flow-dot {
+    position: relative;
+    z-index: 1;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(140, 175, 255, .34);
+    background: linear-gradient(150deg, rgba(52, 104, 240, .34), rgba(18, 24, 34, .96));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .14),
+      0 10px 24px -14px rgba(52, 104, 240, .95);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #cfe0ff;
+  }
+  .flow-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.68fr) minmax(0, 1fr);
+    gap: 22px;
+    padding: 20px 22px;
+    border-radius: 14px;
+  }
+  .flow-card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #eef3f8;
+    margin-bottom: 8px;
+    letter-spacing: -.2px;
+  }
+  .flow-card p { font-size: 14px; color: var(--text-secondary); }
+  .flow-card p + p { margin-top: 8px; }
+  .flow-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-left: 20px;
+    border-left: 1px solid rgba(255, 255, 255, .08);
+    justify-content: center;
+  }
+  .metric-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .metric-line .mk { font-size: 12px; color: var(--text-muted); }
+  .metric-line .mv {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #9dbaff;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .metric-line .mv.hot { color: #f0a3b4; }
+  .metric-line .mv.good { color: #7fe0c0; }
+
+  /* 结论数据 */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  .stat { padding: 20px 22px; border-radius: 14px; }
+  .stat .num {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(96deg, #ffffff, #a9c4ff 55%, #7a9dff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .stat .lbl { font-size: 12px; color: var(--text-muted); margin-top: 6px; letter-spacing: .5px; }
+
+  .result-card { padding: 24px 26px; border-radius: 14px; margin-bottom: 16px; }
+  .result-card p { font-size: 14.5px; color: var(--text-secondary); line-height: 1.8; }
+  .result-card p + p { margin-top: 10px; }
+  .result-card b { color: #cfd9e6; font-weight: 600; }
+  .result-card b.blue { color: #8fb2ff; }
+
+  .note-box {
+    padding: 20px 24px;
+    border-radius: 14px;
+    border-left: 3px solid #b04a62;
+  }
+  .note-box .nb-h {
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: #e08a9a;
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .note-box p { font-size: 14px; color: var(--text-secondary); }
+
+  footer {
+    padding: 32px 0 56px;
+    border-top: 1px solid #171d24;
+    margin-top: 8px;
+  }
+  footer p { font-size: 13px; color: #7a8693; }
+
+  @media (max-width: 1080px) {
+    .four-grid { grid-template-columns: repeat(2, 1fr); }
+    .three-grid { grid-template-columns: 1fr; }
+    .flow-card { grid-template-columns: 1fr; gap: 16px; }
+    .flow-metrics { padding-left: 0; border-left: 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .08); }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 720px) {
+    .container { padding: 0 20px; }
+    .nav { flex-wrap: wrap; gap: 12px; padding: 32px 0 20px; }
+    .nav-links { flex-wrap: wrap; gap: 8px; }
+    .nav-year { display: none; }
+    .hero { padding: 28px 0 36px; }
+    .hero h1 { font-size: 30px; }
+    .hero-desc { font-size: 15px; }
+    .section-title { font-size: 22px; }
+    .tab { font-size: 12px; padding: 6px 13px; }
+    .tabs { border-radius: 18px; }
+    .four-grid, .three-grid, .stats { grid-template-columns: 1fr; }
+    .flow::before { display: none; }
+    .flow-step { grid-template-columns: 1fr; gap: 0; }
+    .flow-dot { width: 34px; height: 34px; font-size: 12px; margin-bottom: -8px; margin-left: 16px; }
+    .flow-card { padding: 18px; }
+    .tool-slot, .tool-placeholder { min-height: 520px; height: 520px; }
+    .tool-slot iframe { height: 520px; }
+    .stat .num { font-size: 26px; }
+  }
+
+  @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .glass, .tag { background: rgba(18, 24, 31, .97); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Nav -->
+  <div class="nav">
+    <a class="nav-title" href="luoqiyin_agent_report.html">AI Agent Report</a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a class="nav-link" href="luoqiyin_agent_report.html">Agent 报告</a>
+      <a class="nav-link" href="index.html">MLP 学习可视化</a>
+      <a class="nav-link is-active" href="ai-forensics.html" aria-current="page">AI 鉴伪学习研究</a>
+      <span class="nav-year">2026</span>
+    </nav>
+  </div>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-label">Stage 04 · AI Drawing Forensics</div>
+    <h1>AI 绘图鉴伪</h1>
+    <p class="hero-desc">
+      面向绘圈约稿与“对赌”场景：不只判断这张图像不像 AI 做的，还要指出哪里像、可信到什么程度，并对二维手绘单独适配，尽量不误伤画师。
+    </p>
+    <div class="tabs" role="tablist" aria-label="实验阶段">
+      <a class="tab" href="ai-forensics.html">初步实验</a>
+      <a class="tab" href="ai-forensics-finetune.html">小样本微调</a>
+      <a class="tab" href="ai-forensics-boxes.html">鉴伪框选解释</a>
+      <a class="tab is-active" href="ai-forensics-draw.html" aria-current="page">AI绘图鉴伪</a>
+    </div>
+    <div class="hero-tags">
+      <span class="tag">双模型 · 按画风路由</span>
+      <span class="tag">局部溶图定位</span>
+      <span class="tag">温度 + 偏置校准</span>
+      <span class="tag">不确定区间复核</span>
+    </div>
+  </header>
+
+  <!-- 01 Tool -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">01 / Live Demo</div>
+      <h2 class="section-title">溶图定位台</h2>
+      <p class="section-sub">一张真实样例的完整读数：AI 概率、热力图、可疑框、Mask 与简短理由，都可切换对照。</p>
+    </div>
+
+    <div class="tool-frame glass">
+      <div class="tool-bar">
+        <div class="figure-label">Live · 溶图定位台（预计算样例）</div>
+        <a class="tool-link" href="inpaint-tool.html" target="_blank" rel="noopener">在新窗口打开 →</a>
+      </div>
+      <div class="tool-slot" id="tool-slot">
+        <div class="tool-placeholder">
+          <div class="tp-mark"></div>
+          <p>工具载入中…</p>
+          <span><a href="inpaint-tool.html" target="_blank" rel="noopener">在新窗口打开 →</a></span>
+        </div>
+      </div>
+      <p class="tool-note">红框是模型的注意力热点，不是人工标注的伪造痕迹；页面不含模型权重，不会上传任何图片。</p>
+    </div>
+  </section>
+
+  <!-- 02 Why -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">02 / Background</div>
+      <h2 class="section-title">为什么做这个</h2>
+    </div>
+
+    <div class="three-grid">
+      <div class="col-card glass">
+        <div class="col-ix">01 · 技术</div>
+        <div class="card-h">AI 图已经很难用肉眼分</div>
+        <p class="card-p">
+          扩散模型、图生图、局部重绘越来越强，二次元和真人感的图早就看不出接缝；把人类画师的作品再“溶”一遍生成新图，原创与合成的界线更模糊。
+          而多数鉴伪工具只吐一个概率，既说不出哪里像 AI，也没法核对。
+        </p>
+      </div>
+
+      <div class="col-card glass">
+        <div class="col-ix">02 · 现实</div>
+        <div class="card-h">有人拿 AI 图骗稿费</div>
+        <p class="card-p">
+          约稿、商拍、身份核验里，确实有人用 AI 图冒充手绘或实拍。绘圈因此流行“对赌”——直播作画、交押金、找中间人裁决。
+          这反过来证明：作品层面缺少便宜、可复查的技术参考，而直播验证成本高，对画师也不公平。
+        </p>
+      </div>
+
+      <div class="col-card glass">
+        <div class="col-ix">03 · 出发</div>
+        <div class="card-h">能感觉到不对，但指不出证据</div>
+        <p class="card-p">
+          作为画手，我经常一眼觉得“这张不对劲”，却讲不清依据。所以这个项目不追求只刷一个高准确率，
+          而是做成能初筛、能指出可疑部位、能让人自己判断的证据型工具。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 Value -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">03 / Value</div>
+      <h2 class="section-title">这东西有什么用</h2>
+    </div>
+
+    <div class="four-grid">
+      <div class="col-card glass">
+        <div class="card-h">约稿与对赌</div>
+        <p class="card-p">
+          低成本初筛加局部证据，把争议提前到能讨论的层面；不再靠一个概率就误伤平涂、线稿画师。
+          它只能提示“值得人工复核或直播验证”，替代不了裁决。
+        </p>
+      </div>
+
+      <div class="col-card glass">
+        <div class="card-h">平台与普通用户</div>
+        <p class="card-p">
+          比起只给“AI 概率 90%”，热力图和局部提示更可复核；把不确定区间标出来，能减少“狼来了”式的误报。
+        </p>
+      </div>
+
+      <div class="col-card glass">
+        <div class="card-h">课程与研究</div>
+        <p class="card-p">
+          如实交代边界：整图分数不能单独当裁决依据，局部定位受分辨率限制，跨画风存在域偏移。
+          研究从“一个准确率”推进到可解释、定位证据、域适配与可靠性边界。
+        </p>
+      </div>
+
+      <div class="col-card glass">
+        <div class="card-h">产品定位</div>
+        <p class="card-p">
+          面向约稿验稿、商拍真伪、身份核验的初筛工具，回答四件事：是否可疑、哪里可疑、为什么可疑、可信到什么程度。
+          最后仍由人判断。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 Process -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">04 / Pipeline</div>
+      <h2 class="section-title">研究过程</h2>
+      <p class="section-sub">从整图概率一路走到局部定位，中间踩过的坑也都留在里面。</p>
+    </div>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-dot">01</div>
+        <div class="flow-card glass">
+          <div>
+            <h3>建立基线：整图判断像不像 AI</h3>
+            <p>用 ResNet-50 做“写实 / cos 真人 vs AI 生图”二分类，输出 AI 概率和整图 Grad-CAM，先跑通网页展示。</p>
+          </div>
+          <div class="flow-metrics">
+            <div class="metric-line"><span class="mk">准确率</span><span class="mv">94%</span></div>
+            <div class="metric-line"><span class="mk">真人误报率</span><span class="mv">12%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-dot">02</div>
+        <div class="flow-card glass">
+          <div>
+            <h3>局部溶图实验：定位彻底错位</h3>
+            <p>造 20 组“原图 + 局部溶图 + 编辑 mask”，覆盖头发、背景、配饰。</p>
+            <p>结果整图 Grad-CAM 基本找不到被改的地方——它主要在响应全局统计变化，不是局部编辑。</p>
+          </div>
+          <div class="flow-metrics">
+            <div class="metric-line"><span class="mk">严格命中</span><span class="mv hot">20%</span></div>
+            <div class="metric-line"><span class="mk">P90 IoU</span><span class="mv hot">0.0466</span></div>
+            <div class="metric-line"><span class="mk">配饰命中</span><span class="mv hot">0/5</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-dot">03</div>
+        <div class="flow-card glass">
+          <div>
+            <h3>跨画风误报：补一个 2D 专用模型</h3>
+            <p>发现训练外的二维人画（平涂、线稿、干净色块）会被高置信误判成 AI，根因是域偏移和“画风捷径”。</p>
+            <p>补 20 张人画 + 20 张纯 AI 二维图，只微调 layer4 和 fc，混入约 20% 旧写实数据防遗忘；再做温度与偏置校准，0.35–0.65 标“需人工复核”。写实域继续用旧模型，形成按画风路由。</p>
+          </div>
+          <div class="flow-metrics">
+            <div class="metric-line"><span class="mk">2D 准确率</span><span class="mv good">40% → 80%</span></div>
+            <div class="metric-line"><span class="mk">人画误报</span><span class="mv good">60% → 20%</span></div>
+            <div class="metric-line"><span class="mk">AI 召回</span><span class="mv good">40% → 80%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-dot">04</div>
+        <div class="flow-card glass">
+          <div>
+            <h3>区域自适应：三类区域分开打</h3>
+            <p>配饰用 LayerCAM-L2 紧贴 mask 裁剪；背景用 4×4 重叠滑窗（每窗 60%）平均融合；头发用局部 LayerCAM-L4，bbox 1.0× 与 1.5× 双尺度对半融合。最后对 P90 高激活图做椭圆闭运算。</p>
+          </div>
+          <div class="flow-metrics">
+            <div class="metric-line"><span class="mk">严格命中</span><span class="mv good">20% → 60%</span></div>
+            <div class="metric-line"><span class="mk">P90 IoU</span><span class="mv good">0.0466 → 0.0957</span></div>
+            <div class="metric-line"><span class="mk">配饰 / 背景</span><span class="mv good">3/5 · 4/5</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-dot">05</div>
+        <div class="flow-card glass">
+          <div>
+            <h3>CAM–mask 对齐微调：有提升，但没上线</h3>
+            <p>在旧权重上加“分类损失 + CAM-mask 对齐损失”继续微调，5 折交叉验证。改善集中在头发，配饰仍是 0/5，置信区间跨 0，所以没进线上版本。</p>
+          </div>
+          <div class="flow-metrics">
+            <div class="metric-line"><span class="mk">严格命中</span><span class="mv">15% → 20%</span></div>
+            <div class="metric-line"><span class="mk">P90 IoU</span><span class="mv">0.0468 → 0.0666</span></div>
+            <div class="metric-line"><span class="mk">内外激活比</span><span class="mv">1.13 → 1.45</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-dot">06</div>
+        <div class="flow-card glass">
+          <div>
+            <h3>做成能用的网页</h3>
+            <p>CPU 可跑：选画风 → AI 概率 + 热力图 + 带框高亮 + 简短理由。强制区分写实 / cos 与二维画作，避免错域；低概率人画显示“未发现明显 AI 痕迹”，中间概率标“需人工复核”。</p>
+            <p>理由不调用云端大模型，改用高亮区内的可见统计（噪点、线条密度、颜色过渡），避免把“解释”也变成黑箱。</p>
+          </div>
+          <div class="flow-metrics">
+            <div class="metric-line"><span class="mk">运行环境</span><span class="mv">本地 CPU</span></div>
+            <div class="metric-line"><span class="mk">复核区间</span><span class="mv">0.35 – 0.65</span></div>
+            <div class="metric-line"><span class="mk">云端依赖</span><span class="mv good">无</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 Result -->
+  <section>
+    <div class="section-head">
+      <div class="section-num">05 / Result</div>
+      <h2 class="section-title">结论与成果</h2>
+    </div>
+
+    <div class="stats">
+      <div class="stat glass">
+        <div class="num">94%</div>
+        <div class="lbl">写实域基线准确率</div>
+      </div>
+      <div class="stat glass">
+        <div class="num">20%</div>
+        <div class="lbl">二维人画误报率</div>
+      </div>
+      <div class="stat glass">
+        <div class="num">80%</div>
+        <div class="lbl">纯 AI 二维图召回</div>
+      </div>
+      <div class="stat glass">
+        <div class="num">60%</div>
+        <div class="lbl">局部溶图定位命中</div>
+      </div>
+    </div>
+
+    <div class="result-card glass">
+      <p>
+        整体上，研究从“单个整图概率”推进到 <b class="blue">双模型分域初筛 + 区域自适应热力图 + 不确定复核 + 受限理由</b>。
+        写实域守住 94% 基线与 12% 误报；二维域做到人画误报 20%、纯 AI 召回 80% 的可用均衡；局部溶图定位命中从 20% 提到 60%。
+      </p>
+      <p>
+        三项成果：<b>① 基线模型与整图鉴伪</b>　<b>② 局部溶图（AI 局部重绘 / 融图）实验</b>　<b>③ 跨画风误报诊断与域适配</b>。
+        同时保留限制：样本量小、区域标签依赖 oracle、训练外的人画仍可能误报。它定位为人工复核的辅助，不是通用裁决器。
+      </p>
+    </div>
+
+    <div class="note-box glass">
+      <div class="nb-h">免责声明</div>
+      <p>现在只是初步探索，样本少、跨画风时结果有时还是不准，未来仍有很大提升空间。任何结论都建议结合人工审查，不要只凭一次检测下判断。</p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>LQY · 2026 · Built with TRAE</p>
+  </footer>
+
+</div>
+<script>
+(function () {
+  function loadTool() {
+    var slot = document.getElementById('tool-slot');
+    if (!slot) return;
+    setTimeout(function () {
+      var f = document.createElement('iframe');
+      f.src = 'inpaint-tool.html';
+      f.title = '溶图定位台';
+      slot.innerHTML = '';
+      slot.appendChild(f);
+      f.addEventListener('load', function () {
+        try {
+          var doc = f.contentDocument || f.contentWindow.document;
+          var sync = function () {
+            var h = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+            if (h > 300) f.style.height = h + 'px';
+          };
+          sync();
+          if (window.ResizeObserver) {
+            new ResizeObserver(sync).observe(doc.body);
+          } else {
+            setTimeout(sync, 600);
+            setTimeout(sync, 1600);
+          }
+        } catch (e) {}
+      });
+    }, 400);
+  }
+  if (document.readyState === 'complete') loadTool();
+  else window.addEventListener('load', loadTool);
+})();
+</script>
+</body>
+</html>
