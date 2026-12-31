@@ -710,24 +710,15 @@ typeof exports=="object"&&typeof module=="object"&&(module.exports=ort);
     }
     if (assetCache[id]) return assetCache[id];
     const name = id.replace(/-b64$/, "");
+    // 服务器已对文本做 gzip 传输，浏览器会自动解压，这里不需要手动处理
+    const url = "assets/" + name + ".b64?v=3";
     let lastError = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        let text = null;
-        try {
-          const gz = await fetch("assets/" + name + ".b64.gz", { cache: "force-cache" });
-          if (gz.ok && typeof DecompressionStream === "function") {
-            const stream = gz.body.pipeThrough(new DecompressionStream("gzip"));
-            text = await new Response(stream).text();
-          }
-        } catch (ignored) {}
-        if (!text || text.length < 1000) {
-          const res = await fetch("assets/" + name + ".b64", { cache: "force-cache" });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          text = await res.text();
-        }
-        text = text.trim();
-        if (text.length < 1000) throw new Error("empty asset");
+        const res = await fetch(url, { cache: "no-cache" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const text = (await res.text()).trim();
+        if (text.length < 1000) throw new Error("内容为空");
         assetCache[id] = text;
         if (el) el.textContent = text;
         return text;
@@ -735,7 +726,8 @@ typeof exports=="object"&&typeof module=="object"&&(module.exports=ort);
         lastError = error;
       }
     }
-    throw new Error("资源加载失败：" + id + "（" + (lastError ? lastError.message : "unknown") + "），请检查网络后重试");
+    throw new Error("模型资源下载失败（" + (lastError ? lastError.message : "未知原因") +
+      "）。请检查网络后刷新页面重试。");
   }
 
   async function base64ToBytes(id) {
