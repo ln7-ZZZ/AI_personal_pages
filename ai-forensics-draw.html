@@ -249,9 +249,11 @@
     background: #06080c;
     overflow: hidden;
   }
-  .tool-slot iframe { display: block; width: 100%; height: 760px; border: 0; }
+  .tool-slot iframe { display: block; width: 100%; min-height: 760px; border: 0; }
   .tool-placeholder {
-    height: 760px;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -259,6 +261,8 @@
     gap: 10px;
     color: #7c8794;
     font-size: 13px;
+    background: #06080c;
+    transition: opacity .45s ease;
   }
   .tool-placeholder .tp-mark {
     width: 42px; height: 42px; border-radius: 50%;
@@ -488,7 +492,7 @@
         <a class="tool-link" href="inpaint-tool.html" target="_blank" rel="noopener">在新窗口打开 →</a>
       </div>
       <div class="tool-slot" id="tool-slot">
-        <div class="tool-placeholder">
+        <div class="tool-placeholder" id="tool-ph">
           <div class="tp-mark"></div>
           <p>工具载入中…</p>
           <span><a href="inpaint-tool.html" target="_blank" rel="noopener">在新窗口打开 →</a></span>
@@ -737,9 +741,19 @@
       var f = document.createElement('iframe');
       f.src = 'inpaint-tool.html';
       f.title = '溶图定位台';
-      slot.innerHTML = '';
       slot.appendChild(f);
-      // 大图解码较慢，加载期间持续校正高度，直到内容稳定
+      // 内嵌页约 670KB，下载与解码期间持续校正高度，就绪后再淡入
+      var ph = document.getElementById('tool-ph');
+      var hidden = false;
+      function hidePh() {
+        if (hidden || !ph) return;
+        hidden = true;
+        ph.style.opacity = '0';
+        setTimeout(function () {
+          if (ph && ph.parentNode) ph.parentNode.removeChild(ph);
+        }, 450);
+      }
+
       var tries = 0;
       var timer = setInterval(function () {
         tries += 1;
@@ -748,10 +762,12 @@
           if (doc && doc.body) {
             var h = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
             if (h > 300) f.style.height = h + 'px';
+            var v = doc.getElementById('ai-value');
+            if (doc.readyState === 'complete' && v && v.textContent.trim() !== '--') hidePh();
           }
         } catch (e) {}
-        if (tries > 80) clearInterval(timer);
-      }, 500);
+        if (tries > 200) { hidePh(); clearInterval(timer); }
+      }, 400);
     }, 400);
   }
   if (document.readyState === 'complete') loadTool();
