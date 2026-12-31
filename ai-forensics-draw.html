@@ -269,8 +269,30 @@
     background: linear-gradient(140deg, #2f5fe0, #6f6cf2);
     box-shadow: 0 0 24px rgba(52, 104, 240, .7);
   }
+  .tool-placeholder p { font-size: 13.5px; color: #8c97a6; }
   .tool-placeholder a { color: #8fb2ff; text-decoration: none; }
   .tool-placeholder a:hover { color: #cfe0ff; }
+  .tool-start {
+    margin-top: 4px;
+    padding: 11px 26px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(140deg, #b04a62, #8c2f45);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 8px 24px -10px rgba(176, 74, 98, .95);
+    transition: transform .15s, box-shadow .15s, background .15s;
+  }
+  .tool-start:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(140deg, #cf5f7a, #a03850);
+    box-shadow: 0 12px 28px -12px rgba(176, 74, 98, .95);
+  }
+  .tool-start:active { transform: translateY(0); }
+  .tool-start.is-busy { opacity: .55; cursor: default; transform: none; }
   .tool-note {
     margin: 12px 2px 0;
     font-size: 12.5px;
@@ -483,22 +505,22 @@
     <div class="section-head">
       <div class="section-num">01 / Live Demo</div>
       <h2 class="section-title">溶图定位台</h2>
-      <p class="section-sub">一张真实样例的完整读数：AI 概率、热力图、可疑框、Mask 与简短理由，都可切换对照。</p>
+      <p class="section-sub">上传一张图、选好画风，直接在浏览器里跑模型：给出 AI 概率、热力图和可疑区域。图片不会离开本机。</p>
     </div>
 
     <div class="tool-frame glass">
       <div class="tool-bar">
-        <div class="figure-label">Live · 溶图定位台（预计算样例）</div>
-        <a class="tool-link" href="inpaint-tool.html" target="_blank" rel="noopener">在新窗口打开 →</a>
+        <div class="figure-label">Live · 溶图定位台（可上传自己的图片）</div>
+        <a class="tool-link" href="inpaint-live.html" target="_blank" rel="noopener">在新窗口打开 →</a>
       </div>
       <div class="tool-slot" id="tool-slot">
         <div class="tool-placeholder" id="tool-ph">
           <div class="tp-mark"></div>
-          <p>工具载入中…</p>
-          <span><a href="inpaint-tool.html" target="_blank" rel="noopener">在新窗口打开 →</a></span>
+          <p>首次需要下载约 83MB 的模型，加载一次后会缓存</p>
+          <button class="tool-start" id="tool-start" type="button">开始检测</button>
         </div>
       </div>
-      <p class="tool-note">红框是模型的注意力热点，不是人工标注的伪造痕迹；页面不含模型权重，不会上传任何图片。</p>
+      <p class="tool-note">图片不会上传，推理全在浏览器里完成；红框是模型的注意力热点，不是人工标注的伪造痕迹。</p>
     </div>
   </section>
 
@@ -734,44 +756,58 @@
 </div>
 <script>
 (function () {
-  function loadTool() {
-    var slot = document.getElementById('tool-slot');
-    if (!slot) return;
-    setTimeout(function () {
-      var f = document.createElement('iframe');
-      f.src = 'inpaint-tool.html';
-      f.title = '溶图定位台';
-      slot.appendChild(f);
-      // 内嵌页约 670KB，下载与解码期间持续校正高度，就绪后再淡入
-      var ph = document.getElementById('tool-ph');
-      var hidden = false;
-      function hidePh() {
-        if (hidden || !ph) return;
-        hidden = true;
-        ph.style.opacity = '0';
-        setTimeout(function () {
-          if (ph && ph.parentNode) ph.parentNode.removeChild(ph);
-        }, 450);
-      }
+  var slot = document.getElementById('tool-slot');
+  var ph = document.getElementById('tool-ph');
+  var btn = document.getElementById('tool-start');
+  if (!slot || !ph || !btn) return;
 
-      var tries = 0;
-      var timer = setInterval(function () {
-        tries += 1;
-        try {
-          var doc = f.contentDocument;
-          if (doc && doc.body) {
-            var h = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
-            if (h > 300) f.style.height = h + 'px';
-            var v = doc.getElementById('ai-value');
-            if (doc.readyState === 'complete' && v && v.textContent.trim() !== '--') hidePh();
-          }
-        } catch (e) {}
-        if (tries > 200) { hidePh(); clearInterval(timer); }
-      }, 400);
-    }, 400);
+  var started = false;
+
+  function fadePh() {
+    if (!ph || !ph.parentNode) return;
+    ph.style.opacity = '0';
+    setTimeout(function () {
+      if (ph && ph.parentNode) ph.parentNode.removeChild(ph);
+    }, 450);
   }
-  if (document.readyState === 'complete') loadTool();
-  else window.addEventListener('load', loadTool);
+
+  function start() {
+    if (started) return;
+    started = true;
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+    btn.textContent = '正在加载 0s';
+
+    var f = document.createElement('iframe');
+    f.src = 'inpaint-live.html';
+    f.title = '溶图定位台';
+    slot.appendChild(f);
+
+    var tries = 0;
+    var ready = false;
+    var timer = setInterval(function () {
+      tries += 1;
+      if (!ready && tries % 2 === 1) btn.textContent = '正在加载 ' + Math.round(tries * 0.5) + 's';
+      if (!ready && tries === 150) btn.textContent = '网络较慢，仍在下载…';
+      try {
+        var doc = f.contentDocument;
+        if (doc && doc.body) {
+          var h = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+          if (h > 300) f.style.height = h + 'px';
+          if (!ready && doc.readyState === 'complete' && doc.querySelector('.dropzone')) {
+            ready = true;
+            tries = 0;
+            fadePh();
+          }
+        }
+      } catch (e) {}
+      // 就绪后继续跟高度（上传图片后结果面板会变高），4 分钟后停止
+      if (ready && tries > 300) clearInterval(timer);
+      if (!ready && tries > 900) { fadePh(); clearInterval(timer); }
+    }, 500);
+  }
+
+  btn.addEventListener('click', start);
 })();
 </script>
 </body>
